@@ -1,6 +1,6 @@
 [workspace]
 members = ["crates/identity", "crates/webauthn", "crates/auth", "crates/oidc", "crates/browser-wasm", "crates/worker", "crates/userinfo-claim-worker", "crates/helpdesk-rp"]
-exclude = ["apps/mikaki-client/vendor/civ-card", "apps/mikaki-client/src-tauri", "design/probes/es256", "design/probes/pqc", "fuzz"]
+exclude = ["vendor/civ-card", "design/probes/es256", "design/probes/pqc", "fuzz"]
 resolver = "3"
 
 [workspace.package]
@@ -13,12 +13,12 @@ base64 = "=0.23.1"
 ciborium = "=0.2.2"
 futures-util = "=0.3.34"
 p256 = { version = "=0.14.0", default-features = false, features = ["ecdsa", "alloc"] }
-serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = "=1.0.154"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
 sha2 = "=0.11.1"
 subtle = "=2.6.1"
 wasm-bindgen = "=0.2.130"
-url = "=2.5.8"
+url = "=2.5.9"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -27,7 +27,7 @@ unsafe_code = "forbid"
 opt-level = "s"
 lto = true
 
-# Keep the ordinary and Chat-enabled Worker within the reviewed Wasm size cap.
+# Keep mikaki-worker within the reviewed Wasm size cap.
 # Native clients and cryptographic dependency optimization remain unchanged.
 [profile.release.package.mikaki-worker]
 opt-level = "z"

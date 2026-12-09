@@ -4,7 +4,7 @@ import { boundLcovHitCounts, MAX_LCOV_HIT_COUNT } from './lcov-for-sonar.mjs';
 
 test('LCOV saturation retains zero, unknown and ordinary hits without changing record identity', () => {
   const report = [
-    'SF:crates/worker/ui/messaging/device-store.ts',
+    'SF:crates/worker/ui/vault-owner-crypto.ts',
     'FN:1,ordinary',
     'FNDA:0,unused,with comma',
     'FNDA:1,ordinary',

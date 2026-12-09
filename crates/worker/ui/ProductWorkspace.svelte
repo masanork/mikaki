@@ -1,11 +1,17 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, setContext } from 'svelte';
+  import { restoreActionFocus } from './action-focus.js';
   import ProductHeader from './ProductHeader.svelte';
-  import ProductChat from './ProductChat.svelte';
   import OwnerPasskeys from './OwnerPasskeys.svelte';
   import OwnerEmail from './OwnerEmail.svelte';
-  import { vaultContext } from './vault-context.js';
+  import OwnerNameSharing from './OwnerNameSharing.svelte';
+  import { vaultContext, OWNER_VAULT_CONTEXT, type OwnerVaultContext } from './vault-context.js';
   import { OwnerVaultController, evaluateOwnerPrf } from './vault-owner-controller.ts';
+  import {
+    OwnerRecordStore,
+    OWNER_NAME,
+    type PreparedOwnerMutation,
+  } from './vault-owner-record-store.ts';
   import type { OwnerLoginPrf } from './vault-login-prf.ts';
   import type { Locale } from './paraglide/runtime.js';
   import * as m from './paraglide/messages.js';
@@ -13,42 +19,87 @@
 
   let { locale, takeLogin }: { locale: Locale; takeLogin?: () => OwnerLoginPrf | undefined } =
     $props();
-  const native = '__MIKAKI_NATIVE__' in window;
   const shell = nativeWorkspace();
   const context = vaultContext(),
     scope = context.current();
   let owner: OwnerVaultController | null = $state(null);
-  let chatGeneration = $state(0);
-  let tab = $state(shell || location.hash === '#chat' ? 'chat' : 'wallet');
-  let busy = $state(false),
-    status = $state(''),
-    settings = $state(shell && window.__MIKAKI_NATIVE_PAGE__ === 'account');
-  let passkeysBusy = $state(false),
-    unconfirmed = $state(false);
+  let nameStore: OwnerRecordStore | null = null;
+  setContext<OwnerVaultContext>(OWNER_VAULT_CONTEXT, {
+    current: () => {
+      if (!owner) throw new Error('owner_key_locked');
+      return owner;
+    },
+    registerDraft: context.registerDraft,
+    lock: context.lock,
+  });
+  let opened = $state(false),
+    busy = $state(false),
+    passkeysBusy = $state(false),
+    wrapperUnconfirmed = $state(false),
+    sharingUnconfirmed = $state(false),
+    status = $state('');
+  const editingBlocked = $derived(busy || wrapperUnconfirmed || sharingUnconfirmed);
+  let name = $state(''),
+    savedName = $state(''),
+    profileRevision = $state(0);
+  let pending = $state.raw<PreparedOwnerMutation | null>(null);
+  const dirty = $derived(pending !== null || name !== savedName);
   const ja = $derived(locale === 'ja');
-  function select(value: string) {
-    if (!settings && value === tab) return;
-    if (context.hasDrafts?.() && !confirm(m.productVaultDiscard())) return;
-    settings = false;
-    tab = value;
-    history.replaceState(history.state, '', `#${value}`);
+
+  async function loadName() {
+    if (!nameStore) throw new Error('locked');
+    const profile = await nameStore.read();
+    const plaintext = profile.record ? await nameStore.readPlaintext(profile) : null;
+    try {
+      const value = plaintext
+        ? new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(plaintext)
+        : '';
+      if (plaintext && (!value.length || value.length > 256)) throw new Error('invalid name');
+      scope.assert();
+      name = savedName = value;
+      profileRevision = profile.revision;
+    } finally {
+      plaintext?.fill(0);
+    }
   }
-  function toggleSettings() {
-    if (context.hasDrafts?.() && !confirm(m.productVaultDiscard())) return;
-    settings = !settings;
+
+  function failure(error: unknown) {
+    status =
+      error instanceof DOMException && error.name === 'NotAllowedError'
+        ? m.productPasskeyCancelled()
+        : error instanceof Error && error.message === 'credential_not_wrapped'
+          ? m.ownerVaultLoginAccessMissing()
+          : error instanceof Error && error.message === 'prf_unsupported'
+            ? m.vaultPrfUnsupported()
+            : error instanceof Error && error.message === 'wrong_credential'
+              ? m.vaultWrongCredential()
+              : error instanceof Error &&
+                  [
+                    m.vaultUnsupported(),
+                    m.vaultWrongCredential(),
+                    m.vaultPrfUnsupported(),
+                  ].includes(error.message)
+                ? error.message
+                : m.error();
   }
-  async function unlock(ticket?: OwnerLoginPrf) {
-    if (owner || busy) return;
+
+  async function unlock(loginPrf?: OwnerLoginPrf) {
+    if (busy || opened) {
+      loginPrf?.dispose();
+      return;
+    }
+    const previousFocus = document.activeElement;
     busy = true;
+    let initialPrf = loginPrf;
     const candidate = new OwnerVaultController(
       scope,
       location.origin,
-      ticket
+      loginPrf
         ? async (credential, input, signal) => {
-            const initial = ticket;
-            ticket = undefined;
+            const ticket = initialPrf;
+            initialPrf = undefined;
             return (
-              initial?.consume(credential, input, signal) ??
+              ticket?.consume(credential, input, signal) ??
               evaluateOwnerPrf(credential, input, signal)
             );
           }
@@ -56,140 +107,283 @@
     );
     try {
       await scope.verify();
-      await candidate.open(Boolean(ticket));
+      await scope.ensure();
       scope.assert();
+      await candidate.open(Boolean(loginPrf));
       owner = candidate;
-      status = '';
+      nameStore = new OwnerRecordStore(candidate, OWNER_NAME);
+      await loadName();
+      scope.assert();
+      opened = true;
+      status = m.productUnlocked();
     } catch (error) {
+      owner?.dispose();
       candidate.dispose();
-      if (!scope.signal.aborted)
-        status =
-          error instanceof DOMException && error.name === 'NotAllowedError'
-            ? m.productPasskeyCancelled()
-            : error instanceof Error && error.message === 'prf_unsupported'
-              ? m.vaultPrfUnsupported()
-              : error instanceof Error && error.message === 'credential_not_wrapped'
-                ? m.ownerVaultLoginAccessMissing()
-                : m.error();
+      owner = null;
+      nameStore = null;
+      opened = false;
+      name = savedName = '';
+      profileRevision = 0;
+      if (!scope.signal.aborted) failure(error);
     } finally {
-      ticket?.dispose();
+      loginPrf?.dispose();
       busy = false;
+      if (!scope.signal.aborted)
+        await restoreActionFocus(previousFocus, () =>
+          document.getElementById(opened ? 'name' : 'unlock'),
+        );
     }
   }
+
+  async function save() {
+    if (!opened || editingBlocked || !nameStore) return;
+    if (!pending && (!name.trim() || name.length > 256)) {
+      status = m.vaultInvalidName();
+      return;
+    }
+    const previousFocus = document.activeElement;
+    busy = true;
+    try {
+      if (!pending) {
+        const bytes = new TextEncoder().encode(name);
+        try {
+          pending = await nameStore.prepare('PUT', profileRevision, bytes);
+        } finally {
+          bytes.fill(0);
+        }
+      }
+      await nameStore.commit(pending);
+      pending = null;
+      await loadName();
+      status = m.ownerWorkspaceSaved();
+    } catch (error) {
+      if (!scope.signal.aborted) failure(error);
+    } finally {
+      busy = false;
+      if (!scope.signal.aborted)
+        await restoreActionFocus(previousFocus, () =>
+          document.getElementById(pending ? 'retry-write' : 'save'),
+        );
+    }
+  }
+
+  async function reload() {
+    if (!nameStore || editingBlocked || (dirty && !confirm(m.productProfileDiscard()))) return;
+    const previousFocus = document.activeElement;
+    busy = true;
+    try {
+      await loadName();
+      pending = null;
+      status = m.productUnlocked();
+    } catch (error) {
+      if (!scope.signal.aborted) failure(error);
+    } finally {
+      busy = false;
+      if (!scope.signal.aborted)
+        await restoreActionFocus(previousFocus, () => document.getElementById('reload-profile'));
+    }
+  }
+
+  async function remove() {
+    if (!nameStore || editingBlocked || pending || !confirm(m.ownerWorkspaceDeleteConfirm()))
+      return;
+    const previousFocus = document.activeElement;
+    busy = true;
+    try {
+      pending = await nameStore.prepare('DELETE', profileRevision);
+      await nameStore.commit(pending);
+      pending = null;
+      await loadName();
+      status = m.vaultDeleted();
+    } catch (error) {
+      if (!scope.signal.aborted) failure(error);
+    } finally {
+      busy = false;
+      if (!scope.signal.aborted)
+        await restoreActionFocus(previousFocus, () =>
+          document.getElementById(pending ? 'retry-write' : 'name'),
+        );
+    }
+  }
+
+  async function retry() {
+    if (!pending || !nameStore || editingBlocked) return;
+    const previousFocus = document.activeElement;
+    busy = true;
+    try {
+      await nameStore.commit(pending);
+      pending = null;
+      await loadName();
+      status = m.ownerWorkspaceSaved();
+    } catch (error) {
+      if (!scope.signal.aborted) failure(error);
+    } finally {
+      busy = false;
+      if (!scope.signal.aborted)
+        await restoreActionFocus(previousFocus, () =>
+          document.getElementById(pending ? 'retry-write' : 'save'),
+        );
+    }
+  }
+
   onMount(() => {
-    const initial = takeLogin?.();
-    // Consume any document-local PRF handoff before allowing the app to hide
-    // this view. Subsequent tab switches retain the document and key lease.
+    const loginPrf = takeLogin?.();
     void (async () => {
       try {
-        if (initial) await unlock(initial);
-        else await scope.verify();
+        await scope.verify();
+        await scope.ensure();
+        if (!scope.identity) throw new Error('unconfirmed');
+        scope.assert();
+        if (loginPrf) {
+          if (loginPrf.supported) await unlock(loginPrf);
+          else {
+            loginPrf.dispose();
+            status = loginPrf.provided
+              ? m.ownerVaultOpenFailed()
+              : m.ownerVaultLoginPrfUnsupported();
+          }
+        }
         scope.assert();
         workspaceReady();
       } catch {
+        loginPrf?.dispose();
         scope.end('unconfirmed');
       }
     })();
-    const unregister = context.registerResume(async () => {
-      if (owner) {
-        await owner.resume();
-        chatGeneration++;
-      }
+    const unregisterDraft = context.registerDraft(() => dirty || (busy && !passkeysBusy));
+    const unregisterResume = context.registerResume(async () => {
+      if (owner) await owner.resume();
     });
+    const clear = () => {
+      owner?.dispose();
+      owner = null;
+      nameStore = null;
+      opened = false;
+      name = savedName = '';
+      profileRevision = 0;
+      pending = null;
+      sharingUnconfirmed = false;
+      wrapperUnconfirmed = false;
+    };
+    scope.signal.addEventListener('abort', clear, { once: true });
     const visibility = () => {
       if (!workspaceVisible()) owner?.suspend();
     };
     document.addEventListener('visibilitychange', visibility);
     window.addEventListener('mikaki-workspace-visibility', visibility);
-    const page = () => {
-      if (context.hasDrafts?.() && !confirm(m.productVaultDiscard())) return;
-      settings = window.__MIKAKI_NATIVE_PAGE__ === 'account';
-      tab = 'chat';
-    };
-    window.addEventListener('mikaki-workspace-page', page);
     return () => {
-      unregister();
+      loginPrf?.dispose();
+      clear();
+      unregisterDraft();
+      unregisterResume();
       document.removeEventListener('visibilitychange', visibility);
       window.removeEventListener('mikaki-workspace-visibility', visibility);
-      window.removeEventListener('mikaki-workspace-page', page);
-      owner?.dispose();
     };
   });
 </script>
 
 <div class="vault-shell product-mvp">
-  {#if !shell}<ProductHeader
-      {locale}
-      showOrigin
-      onlock={context.lock}
-      lockLabel={ja ? 'ロック' : 'Lock'}
-    />{/if}
+  {#if !shell}<ProductHeader {locale} showOrigin onlock={context.lock} />{/if}
   <main id="product-main" class="product-main" tabindex="-1">
     {#if !shell}<div class="product-heading">
         <h1>mikaki</h1>
-        <button type="button" aria-expanded={settings} onclick={toggleSettings}>
-          {ja ? '設定' : 'Settings'}
-        </button>
-      </div>
-      <nav class="mvp-tabs" aria-label={ja ? '画面' : 'Pages'}>
-        <button
-          type="button"
-          aria-current={tab === 'wallet' ? 'page' : undefined}
-          onclick={() => select('wallet')}
+      </div>{/if}
+    {#if opened && owner}
+      <div class="product-content">
+        <section
+          id="profile"
+          class="product-card"
+          aria-labelledby="profile-heading"
+          aria-busy={busy}
         >
-          Wallet
-        </button>
-        <button
-          type="button"
-          aria-current={tab === 'chat' ? 'page' : undefined}
-          onclick={() => select('chat')}
-        >
-          Chat
-        </button>
-      </nav>{/if}
-    {#if settings}
-      <section class="product-card" aria-label={ja ? '設定' : 'Settings'}>
-        <h2>{ja ? '設定' : 'Settings'}</h2>
-        {#if owner}<OwnerEmail {locale} />
+          <div class="product-section-top">
+            <h2 id="profile-heading">{m.productProfile()}</h2>
+            <span class="product-lock-state is-open">{m.productUnlocked()}</span>
+          </div>
+          <label for="name">{m.vaultName()}</label><input
+            id="name"
+            autocomplete="name"
+            maxlength="256"
+            disabled={editingBlocked || pending !== null}
+            bind:value={name}
+          />
+          <div class="product-actions">
+            <button
+              id="save"
+              type="button"
+              class="product-primary"
+              disabled={editingBlocked || pending !== null}
+              onclick={save}
+            >
+              {m.vaultSave()}
+            </button><button
+              id="reload-profile"
+              type="button"
+              disabled={editingBlocked}
+              onclick={reload}
+            >
+              {m.productProfileReload()}
+            </button>
+          </div>
+          {#if dirty}<p class="product-draft-status">
+              {pending ? m.productUnfinishedOperation() : m.productUnsavedChanges()}
+            </p>{/if}
+          <button
+            id="delete"
+            type="button"
+            class="product-danger"
+            disabled={editingBlocked || pending !== null || !savedName}
+            onclick={remove}
+          >
+            {m.vaultDelete()}
+          </button>
+          {#if pending}<button
+              id="retry-write"
+              type="button"
+              disabled={editingBlocked}
+              onclick={retry}
+            >
+              {m.ownerVaultRetrySave()}
+            </button>{/if}
+          <p id="status" role="status" aria-live="polite">{status}</p>
+          <OwnerNameSharing
+            {owner}
+            sourceRevision={profileRevision}
+            disabled={busy || wrapperUnconfirmed}
+            hasDrafts={() => dirty || (context.hasDrafts?.() ?? false)}
+            onbusy={(value) => {
+              passkeysBusy = value;
+              busy = value;
+            }}
+            onunconfirmed={(value) => (sharingUnconfirmed = value)}
+          />
+        </section>
+        <section class="product-card" aria-label={ja ? 'アカウント設定' : 'Account settings'}>
+          <h2>{ja ? 'アカウント設定' : 'Account settings'}</h2>
+          <OwnerEmail {locale} />
           <OwnerPasskeys
             {owner}
-            disabled={passkeysBusy}
-            hasDrafts={() => context.hasDrafts?.() ?? false}
-            onbusy={(value) => (passkeysBusy = value)}
-            onunconfirmed={(value) => (unconfirmed = value)}
+            disabled={busy || sharingUnconfirmed || dirty || (context.hasDrafts?.() ?? false)}
+            hasDrafts={() => dirty || (context.hasDrafts?.() ?? false)}
+            onbusy={(value) => {
+              passkeysBusy = value;
+              busy = value;
+            }}
+            onunconfirmed={(value) => (wrapperUnconfirmed = value)}
           />
-        {:else}<p>
-            {ja ? 'パスキーの管理にはロック解除が必要です。' : 'Unlock to manage passkeys.'}
-          </p>
-          <button type="button" class="product-primary" disabled={busy} onclick={() => unlock()}>
-            {m.vaultUnlock()}
-          </button>
-          <p role="status">{status}</p>{/if}
-      </section>
-    {:else if tab === 'wallet'}
-      <section class="product-card mvp-empty" aria-labelledby="wallet-title">
-        <h2 id="wallet-title">Wallet</h2>
+        </section>
+      </div>
+    {:else}
+      <section
+        class="product-card mvp-empty"
+        aria-labelledby="account-unlock-title"
+        aria-busy={busy}
+      >
+        <h2 id="account-unlock-title">{ja ? 'アカウント設定' : 'Account settings'}</h2>
         <p>
           {ja
-            ? '本人確認をして証明書を受け取り、必要な相手に提示します。'
-            : 'Receive credentials and present what you need to the right person.'}
-        </p>
-        <a class="mvp-primary" href={native ? '/native/wallet' : 'mikaki-wallet:'}>
-          {ja ? 'Walletアプリで開く' : 'Open the Wallet app'}
-        </a>
-        <p class="product-muted">
-          {ja
-            ? '本人確認書類の読取と証明書の保管・提示は、スマートフォンのMikakiアプリで行います。'
-            : 'Read identity documents, keep credentials and present them in the Mikaki mobile app.'}
-        </p>
-      </section>
-    {:else if !owner}
-      <section class="product-card mvp-empty" aria-labelledby="chat-title" aria-busy={busy}>
-        <h2 id="chat-title">Chat</h2>
-        <p>
-          {ja
-            ? '相手と1対1で、暗号化されたメッセージをやり取りします。'
-            : 'Exchange encrypted messages with one other person.'}
+            ? '表示名（UserInfo）・パスキー・メールアドレスの管理にはロック解除が必要です。'
+            : 'Unlock to manage your display name (UserInfo), passkeys, and email.'}
         </p>
         <button
           id="unlock"
@@ -200,14 +394,8 @@
         >
           {m.vaultUnlock()}
         </button>
-        <p role="status">{status}</p>
+        <p id="status" role="status" aria-live="polite">{status}</p>
       </section>
-    {:else}
-      {#key chatGeneration}<ProductChat
-          {owner}
-          {locale}
-          disabled={passkeysBusy || unconfirmed}
-        />{/key}
     {/if}
   </main>
 </div>

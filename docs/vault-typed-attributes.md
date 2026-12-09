@@ -18,7 +18,7 @@ The attribute ID is `owner_note`. Version 1 has exactly these fields, in this or
 }
 ```
 
-The wire plaintext and exported file are UTF-8 JSON produced by `JSON.stringify` of the validated fields in the displayed order, with no whitespace, BOM, extra fields or duplicate keys. This is a narrow deterministic encoding profile, **not RFC 8785/JCS**. A consumer must not normalize Unicode or silently accept alternative encodings. [`vault-note.ts`](../crates/worker/ui/vault-note.ts) implements this profile and can be reused by a later proposal adapter. No general attribute ontology or schema registry is introduced.
+The wire plaintext and exported file are UTF-8 JSON produced by `JSON.stringify` of the validated fields in the displayed order, with no whitespace, BOM, extra fields or duplicate keys. This is a narrow deterministic encoding profile, **not RFC 8785/JCS**. A consumer must not normalize Unicode or silently accept alternative encodings. `crates/worker/ui/vault-note.ts` (retired in Step 3 per [ADR 0018](adr/0018-idp-focused-slimming.md)) implemented this profile. No general attribute ontology or schema registry is introduced.
 
 Both title and text must contain non-whitespace content. The title is limited to 256 UTF-8 bytes; text to 4096 bytes. C0 controls and DEL are rejected except tab, CR and LF in the text. Lone UTF-16 surrogates and invalid UTF-8 are rejected. The entire encoded document is limited to 16 KiB; JSON escaping counts toward that limit. HTML `maxlength` is an additional editor bound, not the authoritative byte validator.
 

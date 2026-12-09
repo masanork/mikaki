@@ -134,64 +134,6 @@ const CLAIM_ASSETS: Asset[] = [
   ],
 ];
 
-const MESSAGING_SOURCE = 'design/probes/mls/src/lib.rs';
-const MESSAGING_SUITE = 'MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519';
-const MESSAGING_ASSETS: Asset[] = [
-  [
-    'X25519 Chat key agreement',
-    'algorithm',
-    {
-      primitive: 'key-agree',
-      algorithmFamily: 'ECDH',
-      cryptoFunctions: ['keyderive'],
-    },
-    MESSAGING_SOURCE,
-    MESSAGING_SUITE,
-  ],
-  [
-    'HKDF-SHA256 Chat key schedule',
-    'algorithm',
-    { primitive: 'kdf', algorithmFamily: 'HKDF', cryptoFunctions: ['keyderive'] },
-    MESSAGING_SOURCE,
-    MESSAGING_SUITE,
-  ],
-  [
-    'AES-128-GCM Chat messages',
-    'algorithm',
-    { primitive: 'ae', algorithmFamily: 'AES', cryptoFunctions: ['encrypt', 'decrypt'] },
-    MESSAGING_SOURCE,
-    MESSAGING_SUITE,
-  ],
-  [
-    'SHA-256 Chat transcript',
-    'algorithm',
-    { primitive: 'hash', algorithmFamily: 'SHA-2', cryptoFunctions: ['digest'] },
-    MESSAGING_SOURCE,
-    MESSAGING_SUITE,
-  ],
-  [
-    'Ed25519 Chat message authentication',
-    'algorithm',
-    { primitive: 'signature', algorithmFamily: 'EdDSA', cryptoFunctions: ['sign', 'verify'] },
-    MESSAGING_SOURCE,
-    MESSAGING_SUITE,
-  ],
-  [
-    'Ed25519 Chat issuer binding',
-    'algorithm',
-    { primitive: 'signature', algorithmFamily: 'EdDSA', cryptoFunctions: ['sign', 'verify'] },
-    'crates/worker/src/messaging_crypto.rs',
-    '"Ed25519"',
-  ],
-  [
-    'Chat issuer signing private key binding',
-    'related-crypto-material',
-    { type: 'private-key', id: 'MESSAGING_ISSUER_KEY', securedBy: { mechanism: 'Software' } },
-    'crates/worker/src/messaging_crypto.rs',
-    'env.secret("MESSAGING_ISSUER_KEY")',
-  ],
-];
-
 function uuid5Url(value: string): string {
   const namespace = Buffer.from('6ba7b8119dad11d180b400c04fd430c8', 'hex');
   const bytes = createHash('sha1').update(namespace).update(value).digest();
@@ -206,12 +148,7 @@ export async function buildCbom(
   profile: ReleaseProfile = 'default',
 ) {
   releaseProfile(profile);
-  if (component !== 'worker' && profile !== 'default')
-    throw new Error('Claim Worker requires default profile');
-  const assets =
-    component === 'worker'
-      ? [...ASSETS, ...(profile === 'messaging-beta' ? MESSAGING_ASSETS : [])]
-      : CLAIM_ASSETS;
+  const assets = component === 'worker' ? ASSETS : CLAIM_ASSETS;
   const revision =
     process.env.GITHUB_SHA ||
     execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();

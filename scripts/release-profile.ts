@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
-import type { ReleaseSource } from './release-inventory.ts';
-import type { measureWorkerUpload } from './worker-bundle-size.ts';
 
-export type ReleaseProfile = 'default' | 'messaging-beta';
+export type ReleaseProfile = 'default';
 export function releaseProfile(value: unknown): ReleaseProfile {
-  assert.ok(value === 'default' || value === 'messaging-beta', 'Unknown release profile');
+  assert.ok(value === 'default', 'Unknown release profile');
   return value;
 }
 
@@ -15,7 +13,7 @@ export function assertCompiledProfile(bytes: Uint8Array, profile: ReleaseProfile
   );
   assert.deepEqual(
     markers,
-    [{ name: `mikaki_release_profile_${profile.replace('-', '_')}`, kind: 'function' }],
+    [{ name: `mikaki_release_profile_${profile}`, kind: 'function' }],
     'Compiled release profile differs',
   );
 }
@@ -41,31 +39,3 @@ export function releaseArguments(args: string[]) {
   }
   return { profile, allowDirty, operands };
 }
-
-export const MESSAGING_PACKAGE_FILES = [
-  'crates/worker/build-messaging-beta/index.js',
-  'crates/worker/build-messaging-beta/index_bg.wasm',
-  'crates/worker/build-messaging-beta/worker/service.mjs',
-  'crates/worker/build-messaging-beta/worker/shim.mjs',
-  'assets/chat/client.js',
-  'assets/chat/crypto.wasm',
-] as const;
-export const MESSAGING_PACKAGE_ENTRYPOINTS = [
-  'AgentStore',
-  'ClaimStore',
-  'OpAuthorityAdmin',
-  'WorkCopyStore',
-  'WorkEffectStore',
-  'WorkGitStore',
-  'WorkMintStore',
-  'default',
-];
-export type MessagingQualification = {
-  schema: 'mikaki-messaging-package-qualification-v2';
-  source: ReleaseSource;
-  profile: 'messaging-beta';
-  runtime: { build_profile: 'messaging-beta'; source_commit: string; source_clean: boolean };
-  entrypoints: string[];
-  upload: Awaited<ReturnType<typeof measureWorkerUpload>>;
-  files: { path: string; bytes: number; sha256: string }[];
-};

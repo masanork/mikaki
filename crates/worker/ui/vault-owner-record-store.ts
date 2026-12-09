@@ -8,11 +8,6 @@ export const OWNER_NAME: OwnerRecordTarget = Object.freeze({
   recordId: 'name',
   kind: 'name',
 });
-export const OWNER_NOTE: OwnerRecordTarget = Object.freeze({
-  collectionId: 'personal',
-  recordId: 'owner_note',
-  kind: 'owner_note',
-});
 export type OwnerRecordHead = Readonly<{
   revision: number;
   deleted: boolean;

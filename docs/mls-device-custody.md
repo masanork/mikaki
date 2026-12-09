@@ -7,8 +7,8 @@ and WebKit connect the actual Owner Vault controller, WebCrypto, Wasm MLS and
 feature-gated Rust SSO/D1 service. These are synthetic PRF/SSO fixtures, not a
 physical Passkey/authenticator or production chat qualification.
 
-The implementation is [VaultMlsDevice](../design/probes/mls/vault-device.ts),
-with [browser fault/reload qualification](../design/probes/mls/vault-device.browser.test.ts).
+The implementation is VaultMlsDevice (`design/probes/mls/vault-device.ts`, retired per ADR 0018),
+with browser fault/reload qualification (`design/probes/mls/vault-device.browser.test.ts`, retired per ADR 0018).
 It is still in the isolated messaging qualification. The product UI does not
 mount it and no production messaging endpoint/schema is enabled. See the
 [device trust](mls-device-trust.md), [encrypted journal](mls-device-storage.md) and

@@ -111,15 +111,15 @@ a transition fit.
 
 ## Qualification and remaining gates
 
-[Three native cases](../design/probes/mls/tests/bindings.rs) check exact signed
+Three native cases (`design/probes/mls/tests/bindings.rs`, retired per ADR 0018) check exact signed
 predecessor validation/resumption, restored reservation and real new-group text
 with old-device/old-wire denial, missing predecessor, wrong roster and revocation.
-[Six actual service cases](../design/probes/mls/replacement.server.test.ts) cover
+Six actual service cases (`design/probes/mls/replacement.server.test.ts`, retired per ADR 0018) cover
 bilateral exact consent, generic-consent denial, immutable operation, rollback,
 lost committed database reply, mismatched parent/group/owner/device, both changed
 endpoints, all five live SSO predicates, Origin, revocation and concurrent children.
 
-[Three journeys per browser](../design/probes/mls/replacement.browser.test.ts) use
+Three journeys per browser (`design/probes/mls/replacement.browser.test.ts`, retired per ADR 0018) use
 real Wasm, Owner Vault/controller, encrypted IndexedDB/Web Locks, authenticated
 HTTP witness and the Rust service:
 
@@ -154,7 +154,7 @@ cargo test --locked --manifest-path design/probes/mls/Cargo.toml
 MIKAKI_MLS_BROWSERS=chromium,firefox,webkit node --test --test-concurrency=1 design/probes/mls/replacement.server.test.ts design/probes/mls/replacement.browser.test.ts
 ```
 
-The [qualification CI](../.github/workflows/mls-probe.yml) includes both new files
+The qualification CI (`.github/workflows/mls-probe.yml`, retired per ADR 0018) includes both new files
 alongside the complete lifecycle/trust/storage/service/custody/delivery/invitation/
 recovery/chat/review regression. Remote CI and production activation are not
 implied by the local harness.

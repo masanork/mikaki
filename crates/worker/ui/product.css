@@ -124,19 +124,6 @@ a {
   color: #fff;
   text-decoration: underline;
 }
-.archive-message {
-  border-top: 1px solid var(--product-border, #64766b);
-  padding-block: 1rem;
-}
-.archive-message time {
-  display: block;
-  font-size: 0.8rem;
-  opacity: 0.65;
-}
-.archive-message p {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
 .product-main {
   width: min(100% - 6rem, 1240px);
   margin: 3.5rem auto;
@@ -1178,27 +1165,6 @@ a {
 .product-skip:focus {
   transform: none;
 }
-/* Private archive search keeps the same quiet, tactile workspace surface. */
-.thread-search-hits {
-  list-style: none;
-  padding: 0;
-}
-.thread-search-hits button {
-  width: 100%;
-  text-align: start;
-  display: grid;
-  gap: 0.4rem;
-  margin-block: 0.5rem;
-}
-.thread-search-hits span {
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-.archive-message:focus,
-#thread-title:focus {
-  outline: 2px solid var(--product-accent, #8c8157);
-  outline-offset: 4px;
-}
 .waitlist-entries {
   list-style: none;
   padding: 0;
@@ -1630,55 +1596,14 @@ a {
   padding-block: 0.25rem;
 }
 
-/* The product has two primary destinations; tools appear only for their task. */
+/* Quiet, task-focused account workspace. */
 .product-mvp .product-main {
   max-width: 900px;
-}
-.mvp-tabs {
-  display: flex;
-  gap: 0.5rem;
-  margin: 0 0 1.5rem;
-  border-bottom: 1px solid var(--product-line);
-}
-.mvp-tabs button {
-  padding: 0.9rem 1.25rem;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  color: #53677e;
-}
-.mvp-tabs [aria-current='page'] {
-  color: #174f91;
-  border-bottom: 3px solid #174f91;
-  font-weight: 700;
 }
 .mvp-empty {
   padding: 2rem;
 }
-.mvp-primary {
-  display: inline-block;
-  padding: 0.8rem 1rem;
-  margin-block: 1rem;
-  color: #fff;
-  background: #1759ad;
-  border-radius: 0.6rem;
-  text-decoration: none;
-}
-.chat-wallet-request {
-  padding: 1rem;
-  border: 1px solid var(--product-line);
-  border-radius: 0.6rem;
-}
-.chat-wallet-request a {
-  display: inline-block;
-  margin-top: 0.5rem;
-}
-.vault-shell.product-mvp .mls-chat {
-  padding: 0;
-  border: 0;
-}
 
-/* Quiet, task-focused Wallet/Chat surface. */
 .vault-shell.product-mvp {
   background: #f8f9fb;
   background-image: none;
@@ -1727,24 +1652,6 @@ a {
   background: #fff;
   border: 1px solid #dce2e8;
   box-shadow: none;
-}
-.vault-shell.product-mvp .mls-chat {
-  background: #fff;
-}
-.product-mvp .mls-chat h1 {
-  font-size: 1.35rem;
-}
-.product-mvp .mls-chat [role='status']:empty,
-.product-mvp .mls-chat [role='alert']:empty {
-  display: none;
-}
-.product-mvp .mls-chat form {
-  position: static;
-}
-.product-mvp .mls-chat [aria-label='メッセージ履歴'],
-.product-mvp .mls-chat [aria-label='メッセージ履歴'] ol {
-  max-height: none;
-  overflow: visible;
 }
 .product-mvp .product-card button {
   padding: 0.65rem 0.9rem;

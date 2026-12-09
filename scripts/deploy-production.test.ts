@@ -628,10 +628,8 @@ test('Claim Worker must retain its Secrets Store key binding', () => {
 });
 
 test('downstream production bindings exclude raw storage and preserve exact named authority', () => {
-  for (const path of [
-    'crates/agent-worker/wrangler.example.jsonc',
-    'crates/userinfo-claim-worker/wrangler.production.jsonc',
-  ]) {
+  const path = 'crates/userinfo-claim-worker/wrangler.production.jsonc';
+  {
     const config = JSON.parse(readFileSync(path, 'utf8').replace(/,\s*([}\]])/g, '$1'));
     assert.equal(config.d1_databases, undefined);
     assert.equal(config.r2_buckets, undefined);

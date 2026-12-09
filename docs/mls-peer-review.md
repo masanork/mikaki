@@ -107,7 +107,7 @@ changed-key display/acceptance with old group denial, conflict/revocation/expiry
 states and retained unconfirmed revocation across restore. The existing lifecycle,
 pinning, pending-wire, rejoin and adversarial suites remain required.
 
-[`peer-review.browser.test.ts`](../design/probes/mls/peer-review.browser.test.ts)
+`design/probes/mls/peer-review.browser.test.ts` (retired per ADR 0018)
 adds four journeys per browser using real Wasm, Owner Vault/controller, encrypted
 IndexedDB/Web Locks, authenticated HTTP witness and Rust/workerd/D1:
 

@@ -104,13 +104,13 @@ to recreate a missing linked successor.
 
 ## Qualification and remaining boundaries
 
-[Four service cases](../design/probes/mls/rejoin-recovery.server.test.ts) use actual
+Four service cases (`design/probes/mls/rejoin-recovery.server.test.ts`, retired per ADR 0018) use actual
 Rust/workerd/D1: separate parent-close authority, unpublished/waiting/admitted/closed
 states, unapproved endpoint closure, immutable predecessor/role, unrelated owner,
 scope, Origin, strict body bounds, ID collision, expiry/completion, peer revocation
 and all five live SSO predicates changing during the child lookup.
 
-[Five journeys per browser](../design/probes/mls/rejoin-recovery.browser.test.ts)
+Five journeys per browser (`design/probes/mls/rejoin-recovery.browser.test.ts`, retired per ADR 0018)
 use real Wasm, Owner Vault/controller, encrypted IndexedDB/Web Locks, witness,
 SSO and mailbox:
 

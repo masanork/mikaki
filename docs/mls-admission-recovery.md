@@ -82,13 +82,13 @@ publication is reconciled through a fresh metadata check.
 
 ## Qualification and limits
 
-[Service cases](../design/probes/mls/admission-recovery.server.test.ts) exercise the
+Service cases (`design/probes/mls/admission-recovery.server.test.ts`, retired per ADR 0018) exercise the
 actual Rust/workerd/D1 route: own versus peer consent, bilateral readiness,
 blocked state, metadata-only response, peer revocation, consumed-packet/Welcome
 expiry, completed admission, exact descriptors, unrelated owners, scope, Origin,
 body bounds and current SSO.
 
-[Four journeys per browser](../design/probes/mls/admission-recovery.browser.test.ts)
+Four journeys per browser (`design/probes/mls/admission-recovery.browser.test.ts`, retired per ADR 0018)
 use the actual Wasm module, Owner Vault/controller, encrypted IndexedDB/Web Locks,
 SSO witness and mailbox:
 

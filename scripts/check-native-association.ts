@@ -45,9 +45,7 @@ console.log(
 
 // Start one unauthenticated login transaction to qualify the registration.
 // Do not follow the browser redirect, authenticate, or exchange any code.
-const registration = JSON.parse(
-  readFileSync('apps/mikaki-client/mobile-client-registration.json', 'utf8'),
-);
+const registration = JSON.parse(readFileSync('config/mobile-client-registration.json', 'utf8'));
 const issuer = 'https://auth.mikaki.org';
 const authorize = new URL(`${issuer}/authorize`);
 const random = () => randomBytes(32).toString('base64url');

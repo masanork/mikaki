@@ -12,7 +12,7 @@ This inventory records configuration and source anchors for the [security assura
 | WebAuthn fuzzing | [Workflow](../.github/workflows/webauthn-fuzz.yml), [targets](../fuzz/Cargo.toml), [fuzz contract](webauthn-fuzzing.md) | Four targets, weekly 30-minute campaigns and bounded manual smoke runs. A real failure canary precedes the campaigns; source/tool/limit metadata, statistics, corpus manifests and findings are retained 14 days. Corpus reuse is manually reviewed; stateful/property oracles and native/Wasm crash replay remain separate work. |
 | Identity trust deadlines | [Read-only workflow](../.github/workflows/identity-trust-freshness.yml), [scope and renewal boundaries](security-ci.md#identity-trust-expiry-monitoring) | Six-hour source-selected public PKI and recorded card-approval checks, with a 48-hour alert threshold. Verify scheduled execution and notification settings separately from secret provisioning, deployment and installed Wallet freshness. |
 | Actual Worker and browser suites | [Package scripts](../package.json), [product test contract](test-quality.md) | Map individual assertions to SEC-01 through SEC-20. Confirm the actual Worker and required feature profile were built. |
-| Bounded internal service authority | [Named entrypoints](../crates/worker/service/entrypoint.ts), [authority facades](../crates/worker/service/authority-admin-facade.ts), [generated Agent catalog](../crates/worker/service/agent-catalog.ts) | Check operation and owner binding, catalog drift, public denial and exact durable effects. |
+| Bounded internal service authority | [Named entrypoints](../crates/worker/service/entrypoint.ts), [authority facades](../crates/worker/service/authority-admin-facade.ts) (`crates/worker/service/agent-catalog.ts` retired per [ADR 0018](adr/0018-idp-focused-slimming.md)) | Check operation and owner binding, public denial and exact durable effects. |
 | Release bundles and attestations | [Candidate build](../.github/workflows/build-release-candidate.yml), [attestation workflow](../.github/workflows/supply-chain-build.yml), [release runbook](release-and-recovery.md) | Trace reviewed source through archive/configuration digests to active runtime versions and bindings. |
 | Independent WebAuthn review | [Existing brief](webauthn-security-review.md) | The brief has no recorded reviewed commit/reviewer. Confirm any newer engagement before commissioning the scoped review. |
 
@@ -23,21 +23,21 @@ There are 18 tracked lockfiles at this baseline: 12 Cargo, 5 npm and 1 Gradle. T
 | Lockfile | Explicit advisory-job target | Effective scope to classify |
 | --- | --- | --- |
 | [Root Cargo](../Cargo.lock) | OSV + `cargo audit --file Cargo.lock` | Shared workspace and its target-specific/runtime/build dependencies. |
-| [Native application](../apps/mikaki-client/src-tauri/Cargo.lock) | OSV | Native Tauri client and plugins selected by its build. |
-| [Proximity plugin](../apps/mikaki-client/plugins/identity-proximity/Cargo.lock) | OSV | Standalone plugin build/test graph; compare with the application's selected graph. |
-| [Vendored card package](../apps/mikaki-client/vendor/civ-card/Cargo.lock) | OSV | Determine standalone development use versus the consuming application's lockfile. |
+| Native application (`apps/mikaki-client/src-tauri/Cargo.lock`, retired per [ADR 0018](adr/0018-idp-focused-slimming.md)) | Retired | Former Tauri client graph (removed in Step 1). |
+| Proximity plugin (`apps/mikaki-client/plugins/identity-proximity/Cargo.lock`, retired per [ADR 0018](adr/0018-idp-focused-slimming.md)) | Retired | Former standalone plugin graph (removed in Step 1). |
+| [Vendored card package](../vendor/civ-card/Cargo.lock) | OSV | Standalone card parsing subset used by `mikaki-identity`. |
 | [ES256 probe](../design/probes/es256/Cargo.lock) | OSV | Isolated cryptographic interoperability probe. |
 | [JOSE probe](../design/probes/jose/Cargo.lock) | OSV | Isolated JOSE provider graph. |
 | [Custom JOSE probe](../design/probes/jose-custom/Cargo.lock) | OSV | Isolated alternate JOSE provider graph. |
-| [MLS probe](../design/probes/mls/Cargo.lock) | OSV | Isolated messaging protocol graph. |
+| MLS probe (`design/probes/mls/Cargo.lock`, retired per [ADR 0018](adr/0018-idp-focused-slimming.md)) | Retired | Former isolated messaging protocol graph (removed in Step 2). |
 | [Native Identity HTTP probe](../design/probes/native-identity-http/Cargo.lock) | OSV | Native protocol/transport and release-test tooling. |
 | [PQC probe](../design/probes/pqc/Cargo.lock) | OSV + `cargo audit --file design/probes/pqc/Cargo.lock` | Isolated future-algorithm graph; retain its non-product status. |
 | [Workers Rust probe](../design/probes/workers-rs/Cargo.lock) | OSV | Isolated adapter/toolchain probe. |
 | [Fuzz package](../fuzz/Cargo.lock) | OSV | Parser fuzzing dependencies and sanitizer/toolchain profile. |
 | [Root npm](../package-lock.json) | OSV + `npm audit --audit-level=low` | Root runtime, UI, build and test dependencies. |
-| [Native application npm](../apps/mikaki-client/package-lock.json) | OSV | Tauri application tooling. |
+| Native application npm (`apps/mikaki-client/package-lock.json`, retired per [ADR 0018](adr/0018-idp-focused-slimming.md)) | Retired | Former Tauri application tooling (removed in Step 1). |
 | [Probe npm](../design/probes/package-lock.json) | OSV + `npm audit --prefix design/probes --audit-level=low` | Shared probe tools. |
-| [Vault search probe npm](../design/probes/vault-search/package-lock.json) | OSV + `npm audit --prefix design/probes/vault-search --audit-level=low` | Search probe tools. |
+| Vault search probe npm (`design/probes/vault-search/package-lock.json`, retired per [ADR 0018](adr/0018-idp-focused-slimming.md)) | Retired | Former search probe tools (removed in Step 3). |
 | [Svelte checker npm](../tools/svelte-check/package-lock.json) | OSV + `npm audit --prefix tools/svelte-check --audit-level=low` | Isolated Svelte checking tools. |
 | [Android attestation JVM](../services/android-attestation-verifier/gradle.lockfile) | OSV | Locked Maven distribution and test graph; OSV Gradle parser. |
 

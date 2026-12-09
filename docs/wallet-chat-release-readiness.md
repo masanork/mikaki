@@ -204,7 +204,7 @@ source selected for any later operation.
 
 ## Protected Chat key staging
 
-The manual [chat-beta-stage-key workflow](../.github/workflows/chat-beta-stage-key.yml)
+The manual chat-beta-stage-key workflow (`.github/workflows/chat-beta-stage-key.yml`, retired per ADR 0018)
 prepares an independent Ed25519 issuer key without activating a Worker version.
 It runs only on this repository's `main`, uses the existing `production`
 environment, and shares ordinary OP promotion's `production-deployment` lock.
@@ -213,7 +213,7 @@ push-to-main CI run. The key is exposed only to the subsequent custody step.
 There is no key-generation, secret-registration or dispatch step on merge.
 
 Prepare custody outside the checkout with the
-[key generator](../scripts/messaging-issuer-key.ts). Supply an absolute path to a
+key generator (`scripts/messaging-issuer-key.ts`, retired per ADR 0018). Supply an absolute path to a
 new private file. It creates the file exclusively with mode 0600, creates new
 parent directories with mode 0700, and prints only its path, public JWK,
 RFC 7638 thumbprint and runtime key ID. Retain the private file in the operator's
@@ -225,7 +225,7 @@ in workflow inputs, source, issues, screenshots or artifacts.
 
 Dispatch inputs are the exact successful main CI run ID, the reviewed active OP
 version UUID, and the independently reviewed 43-character public `x` value.
-[The staging script](../scripts/stage-chat-beta-key.ts) refuses a missing key,
+The staging script (`scripts/stage-chat-beta-key.ts`, retired per ADR 0018) refuses a missing key,
 ambiguous/noncanonical JWK, wrong algorithm, mismatched seed/public pair or
 different public pin before any write. It checks the same fresh preflight,
 candidate/run and actual main Sonar analysis. The active baseline must remain a
@@ -267,7 +267,7 @@ Chat. Ordinary promotion remains default-profile-only.
 
 ## Protected inactive Chat release staging
 
-The manual [chat-beta-stage-release workflow](../.github/workflows/chat-beta-stage-release.yml)
+The manual chat-beta-stage-release workflow (`.github/workflows/chat-beta-stage-release.yml`, retired per ADR 0018)
 uploads the attested beta OP code and Chat assets, with its independent issuer
 key, as an inactive version. It runs only on this repository's `main` in the
 existing `production` environment, under the `production-deployment` lock.

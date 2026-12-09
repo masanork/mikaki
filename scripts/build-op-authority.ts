@@ -3,11 +3,10 @@ import { build } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
-export async function buildOpAuthority(profile: 'default' | 'messaging-beta' = 'default') {
-  const directory = profile === 'default' ? 'build' : 'build-messaging-beta';
+export async function buildOpAuthority() {
   await build({
     entryPoints: ['crates/worker/service/entrypoint.ts'],
-    outfile: `crates/worker/${directory}/worker/service.mjs`,
+    outfile: 'crates/worker/build/worker/service.mjs',
     bundle: true,
     format: 'esm',
     platform: 'browser',

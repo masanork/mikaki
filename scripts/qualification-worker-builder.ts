@@ -5,9 +5,9 @@ import { homedir } from 'node:os';
 import { isAbsolute, join, resolve } from 'node:path';
 
 export async function buildQualificationWorker(options: {
-  name: 'messaging' | 'installation';
+  name: 'installation';
   fixture: string;
-  bindgenVariable: 'MIKAKI_MESSAGING_BINDGEN' | 'MIKAKI_INSTALLATION_BINDGEN';
+  bindgenVariable: 'MIKAKI_INSTALLATION_BINDGEN';
   bundle: boolean;
 }): Promise<void> {
   const root = new URL('../', import.meta.url).pathname;

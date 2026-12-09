@@ -1,5 +1,3 @@
-// Retired editors are exercised as components; they are absent from the product entry.
-import { withRetiredOwnerUi } from './support/retired-owner-ui.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -60,7 +58,7 @@ test('Rust product journey: invite, real virtual Passkey/PRF, Vault, RP code exc
       ],
     });
     await harness.listen();
-    const worker = await withRetiredOwnerUi(harness.getWorker('mikaki-op-worker'));
+    const worker = harness.getWorker('mikaki-op-worker');
     await worker.applyD1Migrations('DB');
     const { DB } = await worker.getEnv();
     const policy = JSON.parse(
@@ -178,12 +176,6 @@ test('Rust product journey: invite, real virtual Passkey/PRF, Vault, RP code exc
     await page.locator('#name').fill('Unified journey owner');
     await page.locator('#save').click();
     await expect(page.locator('#status')).toHaveText('Saved.');
-    await page.locator('#owner-note-title').fill('Journey record');
-    await page.locator('#owner-note-text').fill('One unlock protects both supported records.');
-    await page.locator('#owner-note-save').click();
-    await expect(page.locator('#owner-note-status')).toHaveText(
-      'Saved and verified. Vault stays open.',
-    );
     await page.locator('#name').fill('Unified journey owner updated');
     await page.locator('#save').click();
     await expect(page.locator('#status')).toHaveText('Saved.');
@@ -192,9 +184,6 @@ test('Rust product journey: invite, real virtual Passkey/PRF, Vault, RP code exc
     await expect(page.locator('#name')).toHaveCount(0);
     await page.locator('#unlock').click();
     await expect(page.locator('#name')).toHaveValue('Unified journey owner updated');
-    await expect(page.locator('#owner-note-text')).toHaveValue(
-      'One unlock protects both supported records.',
-    );
     assert.equal(ownerAssertions, beforeOwner + 2);
     await page.goto(`${issuer}/vault?lang=en`);
     await page.locator('#unlock').click();
@@ -307,8 +296,6 @@ test('Rust product journey: invite, real virtual Passkey/PRF, Vault, RP code exc
     await page.getByRole('button', { name: 'Sign in with passkey', exact: true }).click();
     await page.waitForURL(`${issuer}/vault?lang=en`);
     await expect(page.locator('#name')).toHaveValue('Unified journey owner updated');
-    await expect(page.locator('#app')).toHaveAttribute('data-cloudflare-os-vault', 'false');
-    await expect(page.locator('#workspace-snapshots-heading')).toHaveCount(0);
     assert.equal(
       ownerAssertions,
       beforeWebLogin + 1,
@@ -317,9 +304,6 @@ test('Rust product journey: invite, real virtual Passkey/PRF, Vault, RP code exc
     await expect(page.locator('#unlock')).toHaveCount(0);
     // The in-document handoff retains the existing lock, ordinary-save and
     // history rules; the login result cannot reopen a newly locked scope.
-    // The note loads independently; locking during that read asks to discard
-    // unfinished work, which Playwright dismisses without a dialog handler.
-    await expect(page.locator('#owner-note')).toHaveAttribute('aria-busy', 'false');
     await page.getByRole('button', { name: 'Lock Vault', exact: true }).click();
     await page.getByRole('button', { name: 'Check session and reopen', exact: true }).click();
     await expect(page.locator('#name')).toHaveCount(0);
@@ -535,9 +519,6 @@ test('Rust product journey: invite, real virtual Passkey/PRF, Vault, RP code exc
     await page.getByRole('button', { name: 'Passkeyでサインイン', exact: true }).click();
     await page.waitForURL(`${issuer}/vault?lang=ja`);
     await expect(page.locator('#name')).toHaveValue('Unified journey owner updated');
-    await expect(page.locator('#owner-note-text')).toHaveValue(
-      'One unlock protects both supported records.',
-    );
     assert.equal(
       ownerAssertions,
       beforeAdoptedLogin + 1,

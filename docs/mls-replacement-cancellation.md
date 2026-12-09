@@ -110,13 +110,13 @@ under a fresh owner lease.
 
 ## Qualification
 
-[Six service cases](../design/probes/mls/replacement-cancellation.server.test.ts)
+Six service cases (`design/probes/mls/replacement-cancellation.server.test.ts`, retired per ADR 0018)
 use the actual Rust service/workerd/D1 for unpublished tombstones and exact retry,
 competing proposals, stale approval rejection, revoked-peer cancellation, final
 consent races, rollback, lost committed database replies, all five live SSO
 predicates, unrelated owner/Origin checks and body bounds.
 
-[Three journeys per browser](../design/probes/mls/replacement-cancellation.browser.test.ts)
+Three journeys per browser (`design/probes/mls/replacement-cancellation.browser.test.ts`, retired per ADR 0018)
 use real Wasm, Owner Vault/controller, encrypted IndexedDB/Web Locks and the
 SSO-authenticated witness/mailbox:
 
@@ -140,7 +140,7 @@ node scripts/build-messaging-qualification.ts
 MIKAKI_MLS_BROWSERS=chromium,firefox,webkit node --test --test-concurrency=1 design/probes/mls/replacement-cancellation.server.test.ts design/probes/mls/replacement-cancellation.browser.test.ts
 ```
 
-The [qualification CI](../.github/workflows/mls-probe.yml) includes these files
+The qualification CI (`.github/workflows/mls-probe.yml`, retired per ADR 0018) includes these files
 alongside the existing lifecycle, trust, persistence, registry, custody, mailbox,
 invitation, recovery, peer review and replacement cases.
 

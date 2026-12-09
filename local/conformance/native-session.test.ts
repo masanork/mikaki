@@ -7,10 +7,7 @@ import { activateWorkerPolicy } from '../../scripts/worker-policy-store.ts';
 
 const issuer = 'https://mikaki.test';
 const registration = JSON.parse(
-  await readFile(
-    new URL('../../apps/mikaki-client/mobile-client-registration.json', import.meta.url),
-    'utf8',
-  ),
+  await readFile(new URL('../../config/mobile-client-registration.json', import.meta.url), 'utf8'),
 );
 
 test('first-party native account uses the OIDC pairwise namespace and fails closed on every live-session or registration change', async () => {

@@ -240,21 +240,17 @@ test('bootstrap passkey enrollment opens Wallet and Chat, preserves PRF custody 
     );
     assert.ok(firstSso);
     await page.goto(`${issuer}/vault`);
-    await expect(page.getByRole('link', { name: 'Walletアプリで開く', exact: true })).toBeVisible();
-    assert.deepEqual(await page.locator('.mvp-tabs button').allTextContents(), ['Wallet', 'Chat']);
+    assert.equal(await page.locator('.mvp-tabs').count(), 0);
     assert.equal(await page.locator('#name,#owner-note-save,#archive-file').count(), 0);
-    await page.getByRole('button', { name: 'Chat', exact: true }).click();
     await page.getByRole('button', { name: 'Passkeyで開く', exact: true }).click();
-    await expect(
-      page.getByText('この接続先ではChatをまだ利用できません。', { exact: true }),
-    ).toBeVisible();
+    await expect(page.locator('#owner-passkeys')).toBeVisible();
+    await expect(page.locator('#name')).toBeVisible();
+    assert.equal(await page.locator('#owner-note-save,#archive-file').count(), 0);
     const ownerKey = await DB.prepare('SELECT * FROM vault_owner_key_head').all();
     assert.equal(ownerKey.results.length, 1);
     await page.reload();
     await page.getByRole('button', { name: 'Passkeyで開く', exact: true }).click();
-    await expect(
-      page.getByText('この接続先ではChatをまだ利用できません。', { exact: true }),
-    ).toBeVisible();
+    await expect(page.locator('#owner-passkeys')).toBeVisible();
     assert.deepEqual(
       (await DB.prepare('SELECT * FROM vault_owner_key_head').all()).results,
       ownerKey.results,
@@ -264,13 +260,11 @@ test('bootstrap passkey enrollment opens Wallet and Chat, preserves PRF custody 
     const beforeSignIn = assertions;
     await page.goto(`${issuer}/signin?lang=ja`);
     await page.waitForURL(`${issuer}/vault?lang=ja`);
-    await expect(page.getByRole('heading', { name: 'Wallet', exact: true })).toBeVisible();
-    assert.deepEqual(await page.locator('.mvp-tabs button').allTextContents(), ['Wallet', 'Chat']);
-    assert.equal(await page.locator('#name,#owner-note-save,#archive-file').count(), 0);
-    await page.getByRole('button', { name: 'Chat', exact: true }).click();
-    await expect(
-      page.getByText('この接続先ではChatをまだ利用できません。', { exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'アカウント設定', exact: true })).toBeVisible();
+    await expect(page.locator('#owner-passkeys')).toBeVisible();
+    await expect(page.locator('#name')).toBeVisible();
+    assert.equal(await page.locator('.mvp-tabs').count(), 0);
+    assert.equal(await page.locator('#owner-note-save,#archive-file').count(), 0);
     assert.equal(
       assertions,
       beforeSignIn + 1,
@@ -299,9 +293,7 @@ test('bootstrap passkey enrollment opens Wallet and Chat, preserves PRF custody 
     const beforeNativeSignIn = assertions;
     await page.goto(`${issuer}/signin?lang=ja`);
     await ready;
-    await expect(
-      page.getByText('この接続先ではChatをまだ利用できません。', { exact: true }),
-    ).toBeVisible();
+    await expect(page.locator('#owner-passkeys')).toBeVisible();
     assert.equal(
       assertions,
       beforeNativeSignIn + 1,
@@ -321,9 +313,7 @@ test('bootstrap passkey enrollment opens Wallet and Chat, preserves PRF custody 
     await hide();
     await expect(page.locator('#product-main')).toBeHidden();
     await show();
-    await expect(
-      page.getByText('この接続先ではChatをまだ利用できません。', { exact: true }),
-    ).toBeVisible();
+    await expect(page.locator('#owner-passkeys')).toBeVisible();
     assert.equal(
       assertions,
       beforeNativeSignIn + 1,

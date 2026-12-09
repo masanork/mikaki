@@ -129,13 +129,13 @@ and authenticated witness CAS. Current authority is repeated in SQL writes and
 fresh primary reconciliation reads. New consent never allocates/reset a witness
 scope, changes a device generation or bypasses key-change review.
 
-[Five workerd scenarios](../design/probes/mls/recovery.server.test.ts) cover exact
+Five workerd scenarios (`design/probes/mls/recovery.server.test.ts`, retired per ADR 0018) cover exact
 owner/offer/operation binding, immutable closure, peer revocation, transactional
 rollback and successful reply loss, predecessor/own-close admission, fresh-group
 and namespace restrictions, all SSO predicates at close insertion, Origin checks,
 and one bilateral successor under competing requests.
 
-[Two recovery journeys in each browser](../design/probes/mls/vault-device.browser.test.ts)
+Two recovery journeys in each browser (`design/probes/mls/vault-device.browser.test.ts`, retired per ADR 0018)
 cancel an invitation with an unpublished KeyPackage, lose close/rejoin responses,
 reload and join a fresh group without re-registering. They also cause actual
 simultaneous update forks, verify failed messages remain unconsumed, preserve

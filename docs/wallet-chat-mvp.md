@@ -55,7 +55,7 @@ Existing encrypted data and API custody are not erased by removing those control
 
 Run `npm run test:wallet-chat-product` for the two-destination native UI,
 multi-card display, navigation redaction and bounded Chat handoff parsing. Run
-the [MLS browser suite](../design/probes/mls/chat.browser.test.ts) against the
+the MLS browser suite (`design/probes/mls/chat.browser.test.ts`, retired per ADR 0018) against the
 canonical product runtime for actual encrypted send/retry/reload/lock behavior.
 The existing native Rust and identity-contract suites cover credential receipt,
 holder binding and explicit presentation.

@@ -1,5 +1,3 @@
-// Retired editors are exercised as components; they are absent from the product entry.
-import { withRetiredOwnerUi } from './support/retired-owner-ui.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createHash, randomBytes } from 'node:crypto';
@@ -10,7 +8,7 @@ import { ml_kem768 } from '@noble/post-quantum/ml-kem.js';
 import { activateWorkerPolicy } from '../../scripts/worker-policy-store.ts';
 import { auditAccessibility } from './support/accessibility-audit.ts';
 
-test('OwnerWorkspace shares the fresh saved name separately with UserInfo and one chosen RP', async () => {
+test('Owner Vault shares the fresh saved name separately with UserInfo and one chosen RP', async () => {
   const origin = 'https://mikaki.test';
   const harness = createTestHarness({
     root: new URL('../..', import.meta.url).pathname,
@@ -24,7 +22,7 @@ test('OwnerWorkspace shares the fresh saved name separately with UserInfo and on
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
   try {
     await harness.listen();
-    const worker = await withRetiredOwnerUi(harness.getWorker('mikaki-op-worker'));
+    const worker = harness.getWorker('mikaki-op-worker');
     await worker.applyD1Migrations('DB');
     const { DB } = await worker.getEnv();
     const policy = JSON.parse(
