@@ -1,16 +1,15 @@
 import assert from 'node:assert/strict';
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { createTestHarness } from 'wrangler';
-import { agentQueries } from '../../crates/worker/service/agent-catalog.ts';
 
-test('named OP authorities limit Agent SQL and claim release without downstream D1 or R2 bindings', async () => {
+test('named OP authority limits claim release without downstream D1 or R2 bindings', async () => {
   const root = new URL('../..', import.meta.url).pathname;
   const opConfig = JSON.parse(
     (
       await readFile(
-        new URL('../../crates/worker/wrangler.agent-local.jsonc', import.meta.url),
+        new URL('../../crates/worker/wrangler.recipient-local.jsonc', import.meta.url),
         'utf8',
       )
     ).replace(/,\s*([}\]])/g, '$1'),
@@ -22,16 +21,6 @@ test('named OP authorities limit Agent SQL and claim release without downstream 
     root,
     workers: [
       { config: opConfig },
-      {
-        config: {
-          name: 'mikaki-agent-local',
-          main: `${root}crates/agent-worker/worker.ts`,
-          compatibility_date: '2026-09-28',
-          compatibility_flags: ['nodejs_compat'],
-          vars: { AGENT_RESOURCE: 'https://agent.test/mcp', AGENT_OWNER_URL: '' },
-          services: [{ binding: 'AUTH_STORE', service: opConfig.name, entrypoint: 'AgentStore' }],
-        },
-      },
       {
         config: {
           name: 'isolated-claims',
@@ -48,41 +37,11 @@ test('named OP authorities limit Agent SQL and claim release without downstream 
     const op = harness.getWorker(opConfig.name);
     await op.applyD1Migrations('DB');
     const { DB } = await op.getEnv();
-    const agent = await harness.getWorker('mikaki-agent-local').getEnv();
     const claims = harness.getWorker('isolated-claims');
     const claimEnv = await claims.getEnv();
-    assert.equal('DB' in agent, false);
     assert.equal('DB' in claimEnv, false);
     assert.equal('VAULT_BLOBS' in claimEnv, false);
     const key = randomBytes(32).toString('base64url');
-    await DB.prepare("INSERT INTO agent_recipient_key VALUES(?,'active')").bind(key).run();
-    const query = 'SELECT state FROM agent_recipient_key WHERE key_id=?';
-    const id = createHash('sha256').update(query).digest('hex');
-    assert.equal(agentQueries[id], query);
-    const invoke = (statements: unknown[]) =>
-      agent.AUTH_STORE.fetch('https://store.internal/statements', {
-        method: 'POST',
-        body: JSON.stringify({ statements }),
-      });
-    const result = await invoke([{ id, values: [key] }]);
-    assert.equal(result.status, 200);
-    assert.equal(
-      ((await result.json()) as { results: { state: string }[] }[])[0].results[0].state,
-      'active',
-    );
-    assert.equal((await invoke([{ id: '0'.repeat(64), values: [] }])).status, 503);
-    assert.equal(
-      (await invoke([{ id, values: [key], sql: 'DELETE FROM account_security' }])).status,
-      503,
-    );
-    assert.equal(
-      (await invoke(Array.from({ length: 65 }, () => ({ id, values: [key] })))).status,
-      503,
-    );
-    assert.equal(
-      (await op.fetch('https://mikaki.test/statements', { method: 'POST', body: '{}' })).status,
-      404,
-    );
     assert.equal(
       (await op.fetch('https://mikaki.test/release', { method: 'POST', body: '{}' })).status,
       404,

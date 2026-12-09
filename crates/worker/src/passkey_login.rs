@@ -105,16 +105,6 @@ pub(super) async fn transaction(
     if row.is_some() {
         return Ok(row);
     }
-    let row = db.prepare("SELECT l.authorization_url,'mikaki-internal-agent' AS client_id,l.challenge,l.expires_at,l.failures,1 AS owner_login,0 AS connection_review_required,NULL AS requested_scope \
-      FROM owner_login_transaction l JOIN agent_oauth_request r ON r.request_id=l.request_id \
-      JOIN agent_oauth_client c ON c.client_id=r.client_id AND c.active=1 \
-      WHERE l.tx_id=?1 AND l.browser_hash=?2 AND l.consumed=0 AND l.failures<5 \
-      AND l.expires_at>unixepoch() AND r.expires_at>unixepoch() AND r.decision IS NULL AND r.owner_account IS NULL")
-      .bind(&[JsValue::from_str(tx),JsValue::from_str(browser_hash)])?
-      .first::<LoginTransactionRow>(None).await?;
-    if row.is_some() {
-        return Ok(row);
-    }
     db.prepare("SELECT authorization_url,'mikaki-internal-web' AS client_id,challenge,expires_at,failures,2 AS owner_login,0 AS connection_review_required,NULL AS requested_scope FROM web_login_transaction WHERE tx_id=?1 AND browser_hash=?2 AND consumed=0 AND failures<5 AND expires_at>unixepoch()")
       .bind(&[JsValue::from_str(tx),JsValue::from_str(browser_hash)])?
       .first::<LoginTransactionRow>(None).await
@@ -171,82 +161,6 @@ pub(super) async fn web_signin(
     let mut login_url = url::Url::parse(&format!("{issuer}/login?tx={tx}"))
         .map_err(|_| worker::Error::RustError("invalid_configuration".into()))?;
     if let Some((_, lang)) = query.first() {
-        login_url.query_pairs_mut().append_pair("lang", lang);
-    }
-    Ok(worker::Response::builder()
-        .with_status(302)
-        .with_header("Location", login_url.as_str())?
-        .with_header(
-            "Set-Cookie",
-            &format!(
-                "__Host-op-browser={browser}; Max-Age=300; Path=/; Secure; HttpOnly; SameSite=Lax"
-            ),
-        )?
-        .with_header("Cache-Control", "no-store")?
-        .with_header("Referrer-Policy", "no-referrer")?
-        .empty())
-}
-
-pub(super) async fn start_owner(
-    request: &worker::Request,
-    context: &worker::RouteContext<()>,
-    db: &worker::d1::D1Database,
-) -> worker::Result<worker::Response> {
-    if context.env.service("AGENT_ACCESS").is_err() {
-        return crate::vault_http::error(503, "agent_service_unavailable");
-    }
-    let issuer = context.env.var("MIKAKI_ISSUER")?.to_string();
-    let Some(issuer) = configured_issuer(&issuer) else {
-        return crate::vault_http::error(503, "invalid_configuration");
-    };
-    let requested = request.url()?;
-    let query = requested.query_pairs().collect::<Vec<_>>();
-    let ids = query
-        .iter()
-        .filter(|(key, _)| key == "agent_oauth_request")
-        .collect::<Vec<_>>();
-    if requested.origin().ascii_serialization() != issuer
-        || ids.len() != 1
-        || !valid_tx(&ids[0].1)
-        || query
-            .iter()
-            .any(|(key, _)| key != "agent_oauth_request" && key != "lang")
-        || query.iter().filter(|(key, _)| key == "lang").count() > 1
-    {
-        return crate::vault_http::error(400, "invalid_request");
-    }
-    let request_id = ids[0].1.as_ref();
-    let mut continuation = url::Url::parse(&format!("{issuer}/vault"))
-        .map_err(|_| worker::Error::RustError("invalid_configuration".into()))?;
-    continuation
-        .query_pairs_mut()
-        .append_pair("agent_oauth_request", request_id);
-    if let Some((_, lang)) = query.iter().find(|(key, _)| key == "lang") {
-        if !matches!(lang.as_ref(), "ja" | "en") {
-            return crate::vault_http::error(400, "invalid_request");
-        }
-        continuation.query_pairs_mut().append_pair("lang", lang);
-    }
-    let mut random = WorkersCryptoRandom;
-    let tx = random_secret(&mut random)?;
-    let browser = random_secret(&mut random)?;
-    let challenge = random_secret(&mut random)?;
-    let time = now_seconds().ok_or_else(|| worker::Error::RustError("server_error".into()))?;
-    let result=db.prepare("INSERT INTO owner_login_transaction(tx_id,browser_hash,request_id,authorization_url,challenge,expires_at) \
-      SELECT ?1,?2,r.request_id,?3,?4,min(r.expires_at,?5) FROM agent_oauth_request r \
-      JOIN agent_oauth_client c ON c.client_id=r.client_id AND c.active=1 \
-      WHERE r.request_id=?6 AND r.owner_origin=?7 AND r.decision IS NULL AND r.owner_account IS NULL AND r.expires_at>unixepoch() \
-      AND (SELECT count(*) FROM owner_login_transaction WHERE request_id=r.request_id AND consumed=0 AND expires_at>unixepoch())<5 \
-      AND (SELECT count(*) FROM owner_login_transaction WHERE consumed=0 AND expires_at>unixepoch())<1000")
-      .bind(&[JsValue::from_str(&tx),JsValue::from_str(&hash(&browser)),JsValue::from_str(continuation.as_str()),
-        JsValue::from_str(&challenge),JsValue::from_f64((time+300) as f64),JsValue::from_str(request_id),JsValue::from_str(&issuer)])?
-      .run().await?;
-    if result.meta()?.is_none_or(|meta| meta.changes != Some(1)) {
-        return crate::vault_http::error(409, "authorization_unavailable");
-    }
-    let mut login_url = url::Url::parse(&format!("{issuer}/login?tx={tx}"))
-        .map_err(|_| worker::Error::RustError("invalid_configuration".into()))?;
-    if let Some((_, lang)) = query.iter().find(|(key, _)| key == "lang") {
         login_url.query_pairs_mut().append_pair("lang", lang);
     }
     Ok(worker::Response::builder()
@@ -573,7 +487,6 @@ pub(super) async fn finish(
     }
     let login_table = match login.owner_login {
         0 => "login_transaction",
-        1 => "owner_login_transaction",
         2 => "web_login_transaction",
         _ => return crate::vault_http::error(400, "invalid_request"),
     };
@@ -643,13 +556,8 @@ pub(super) async fn finish(
     let sso_id = random_secret(&mut random)?;
     let sso_secret = random_secret(&mut random)?;
     let sso_hash = hash(&sso_secret);
-    let live_request = if login.owner_login == 1 {
-        " AND EXISTS(SELECT 1 FROM agent_oauth_request r JOIN agent_oauth_client c ON c.client_id=r.client_id AND c.active=1 WHERE r.request_id=owner_login_transaction.request_id AND r.expires_at>unixepoch() AND r.decision IS NULL AND r.owner_account IS NULL)"
-    } else {
-        ""
-    };
     let mut statements = vec![
-        db.prepare(format!("UPDATE {login_table} SET consumed=1 WHERE tx_id=?1 AND browser_hash=?2 AND consumed=0 AND failures<5 AND expires_at>?3{live_request}"))
+        db.prepare(format!("UPDATE {login_table} SET consumed=1 WHERE tx_id=?1 AND browser_hash=?2 AND consumed=0 AND failures<5 AND expires_at>?3"))
             .bind(&[JsValue::from_str(&input.tx),JsValue::from_str(&browser_hash),JsValue::from_f64(now as f64)])?,
         db.prepare("INSERT INTO atomic_guard(operation_id,passed) VALUES(?1,CASE WHEN changes()=1 THEN 1 ELSE 0 END)")
             .bind(&[JsValue::from_str(&sso_id)])?,

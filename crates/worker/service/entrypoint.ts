@@ -3,21 +3,9 @@ import { WorkerEntrypoint } from 'cloudflare:workers';
 import { z } from 'zod';
 import op from '../build/worker/shim.mjs';
 import { authorityFacades } from './authority-admin-facade';
-import { agentQueries } from './agent-catalog';
 import activeRecord from '../../userinfo-claim-worker/src/active_name_record_release.sql';
 import auditRecord from '../../userinfo-claim-worker/src/audit_name_record_release.sql';
 
-const batchInput = z.strictObject({
-  statements: z
-    .array(
-      z.strictObject({
-        id: z.string().regex(/^[a-f0-9]{64}$/),
-        values: z.array(z.union([z.string().max(65536), z.number().finite(), z.null()])).max(64),
-      }),
-    )
-    .min(1)
-    .max(64),
-});
 async function body(request: Request, max = 65536) {
   if (!request.body) throw new Error('Missing body');
   const reader = request.body.getReader();
@@ -52,25 +40,6 @@ function json(value: unknown, status = 200) {
     status,
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
   });
-}
-export class AgentStore extends WorkerEntrypoint<Env> {
-  async fetch(request: Request): Promise<Response> {
-    try {
-      if (request.method !== 'POST' || new URL(request.url).pathname !== '/statements')
-        return json({ error: 'not_found' }, 404);
-      const input = batchInput.parse(await body(request));
-      const session = this.env.DB.withSession('first-primary');
-      const statements = input.statements.map(({ id, values }) => {
-        const sql = agentQueries[id];
-        if (!sql) throw new Error('Unknown capability');
-        return session.prepare(sql).bind(...values);
-      });
-      return json(await session.batch(statements));
-    } catch (error) {
-      console.error(JSON.stringify({ event: 'service_store_failure' }));
-      return json({ error: 'store_unavailable_or_denied' }, 503);
-    }
-  }
 }
 const keyQuery =
   'SELECT key_id,service_id,algorithm,public_key,secret_ref,state,generation FROM vault_recipient_key WHERE key_id=?1';

@@ -31,14 +31,6 @@
     "raw": 344064,
     "gzip": 99328
   },
-  "/vault/search.js": {
-    "raw": 245760,
-    "gzip": 73728
-  },
-  "/vault/sqlite3.wasm": {
-    "raw": 900000,
-    "gzip": 420000
-  },
   "crates/worker/build/index_bg.wasm": {
     "raw": 8388608,
     "gzip": 3145728

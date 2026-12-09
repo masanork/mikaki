@@ -1,6 +1,3 @@
-import { parseApprovedRecordNote, type ApprovedRecordNote } from './vault-record-approval.ts';
-import { sealApprovedOwnerRecord, type PreparedApprovedOwnerRecord } from './vault-owner-crypto.ts';
-import type { AgentRecipient } from './agent-crypto.ts';
 // Bounded owner-key lease; never persists secrets.
 import { VaultScope } from './vault-lifecycle.ts';
 import { decodeBase64Url, encodeBase64Url } from './vault-crypto.ts';
@@ -165,27 +162,6 @@ export class OwnerKeySession {
     this.disposed = true;
     this.clear();
     this.scope.signal.removeEventListener('abort', this.clear);
-  }
-  async sealApprovedNote(
-    proposal: ApprovedRecordNote,
-    operationId: string,
-    recipient: AgentRecipient,
-  ): Promise<PreparedApprovedOwnerRecord> {
-    this.assert();
-    const key = this.key,
-      generation = this.generation;
-    if (!key) throw new Error('owner key locked');
-    const selected = parseApprovedRecordNote(proposal);
-    const prepared = await sealApprovedOwnerRecord(
-      selected,
-      operationId,
-      recipient,
-      key,
-      this.context,
-    );
-    this.assert();
-    if (generation !== this.generation) throw new Error('stale approved note');
-    return prepared;
   }
   async seal(plaintext: Bytes, item: OwnerRecordContext): Promise<OwnerRecord> {
     this.assert();

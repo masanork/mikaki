@@ -23,8 +23,6 @@ export const resources = [
   '/admin/admin.js',
   '/waitlist/waitlist.js',
   '/vault/vault.js',
-  '/vault/search.js',
-  '/vault/sqlite3.wasm',
   'crates/worker/build/index_bg.wasm',
   'crates/userinfo-claim-worker/build/index_bg.wasm',
 ] as const;

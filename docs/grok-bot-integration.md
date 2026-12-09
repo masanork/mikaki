@@ -18,7 +18,7 @@ The blocker is therefore the supported custom-plugin distribution route for the 
 
 ## Candidate package and public registration
 
-[The draft package](../integrations/grok-bot/README.md) uses Cursor's documented `.cursor-plugin/plugin.json` and `mcp.json` format, static public `auth.CLIENT_ID` and exactly `list search read`. Variables contain only the operator-approved resource URL and public client ID. There is no client secret, bearer credential, owner SSO cookie, PRF output or Vault key. Cursor documents the hosted callback:
+The draft package (`integrations/grok-bot/README.md`, retired per [ADR 0018](adr/0018-idp-focused-slimming.md)) used Cursor's documented `.cursor-plugin/plugin.json` and `mcp.json` format, static public `auth.CLIENT_ID` and exactly `list search read`. Variables contain only the operator-approved resource URL and public client ID. There is no client secret, bearer credential, owner SSO cookie, PRF output or Vault key. Cursor documents the hosted callback:
 
 ```text
 https://www.cursor.com/agents/mcp/oauth/callback
@@ -30,7 +30,7 @@ The package is a reviewable candidate, not an installed or provider-validated pl
 
 ### Standalone preparation
 
-`node scripts/prepare-grok-bot.ts CONFIG_JSON NEW_DIRECTORY` prepares a separate marketplace repository layout, concrete read-only MCP config, registration JSON/SQL and an initially pending qualification record. Start with [the example configuration](../integrations/grok-bot/configuration.example.json), replace its non-working `.example` resource with the operator-approved synthetic test service, and retain the documented candidate callback until the actual request is observed. The command requires a canonical HTTPS `/mcp` resource, validates the same public registration profile as the server, rejects unknown fields/secrets and refuses an existing output directory. It never publishes, installs, modifies a database or makes network requests.
+`node scripts/prepare-grok-bot.ts CONFIG_JSON NEW_DIRECTORY` prepares a separate marketplace repository layout, concrete read-only MCP config, registration JSON/SQL and an initially pending qualification record. Start with the example configuration (`integrations/grok-bot/configuration.example.json`, retired per [ADR 0018](adr/0018-idp-focused-slimming.md)), replace its non-working `.example` resource with the operator-approved synthetic test service, and retain the documented candidate callback until the actual request is observed. The command requires a canonical HTTPS `/mcp` resource, validates the same public registration profile as the server, rejects unknown fields/secrets and refuses an existing output directory. It never publishes, installs, modifies a database or makes network requests.
 
 The prepared plugin contains concrete public endpoint/client ID values and omits variables; this makes a first hosted test independent of variable interpolation support. The original parameterized candidate remains available for a later configuration-UI check. Only the explicit manifest/config/document files are packaged; the Mikaki repository, local credentials and Vault data are not copied. Upload/import and provider acceptance remain separate steps. Automated preparation tests cover credential-bearing/ambiguous URLs, unknown secret fields, unobserved callbacks, scope narrowing and preservation of existing operator files.
 

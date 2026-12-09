@@ -20,15 +20,6 @@ fn main() {
     println!("cargo:rerun-if-changed=ui/OwnerVaultSession.svelte");
     println!("cargo:rerun-if-changed=ui/ProductWorkspace.svelte");
     println!("cargo:rerun-if-changed=ui/native-workspace.ts");
-
-    println!("cargo:rerun-if-changed=ui/OwnerWorkspace.svelte");
-    println!("cargo:rerun-if-changed=ui/OwnerAppArchiveImport.svelte");
-    println!("cargo:rerun-if-changed=ui/vault-app-archive-handoff.ts");
-    println!("cargo:rerun-if-changed=ui/OwnerWorkspaceSnapshots.svelte");
-    println!("cargo:rerun-if-changed=ui/vault-workspace-snapshot.ts");
-    println!("cargo:rerun-if-changed=ui/vault-workspace-handoff.ts");
-    println!("cargo:rerun-if-changed=ui/VaultWebMcp.svelte");
-    println!("cargo:rerun-if-changed=ui/vault-webmcp.ts");
     println!("cargo:rerun-if-changed=ui/webmcp.ts");
     for source in [
         "work-sources.ts",
@@ -64,37 +55,18 @@ fn main() {
     println!("cargo:rerun-if-changed=ui/OwnerPasskeys.svelte");
     println!("cargo:rerun-if-changed=ui/OwnerNameSharing.svelte");
     println!("cargo:rerun-if-changed=ui/vault-owner-name-sharing.ts");
-    println!("cargo:rerun-if-changed=ui/OwnerNoteProposals.svelte");
-    println!("cargo:rerun-if-changed=ui/vault-owner-note-proposals.ts");
-    println!("cargo:rerun-if-changed=ui/vault-owner-agent-grants.ts");
-    println!("cargo:rerun-if-changed=ui/OwnerAgentGrants.svelte");
-    println!("cargo:rerun-if-changed=ui/vault-owner-disclosure.ts");
     println!("cargo:rerun-if-changed=ui/vault-owner-passkeys.ts");
-    println!("cargo:rerun-if-changed=ui/vault-owner-workspace-store.ts");
     println!("cargo:rerun-if-changed=ui/vault-owner-crypto.ts");
     println!("cargo:rerun-if-changed=ui/vault-owner-session.ts");
     println!("cargo:rerun-if-changed=ui/vault-owner-store.ts");
     println!("cargo:rerun-if-changed=ui/vault-owner-record-store.ts");
-    println!("cargo:rerun-if-changed=ui/vault-thread-archive.ts");
-    println!("cargo:rerun-if-changed=ui/vault-thread-search.ts");
-    println!("cargo:rerun-if-changed=ui/vault-thread-search-excerpt.ts");
-    println!("cargo:rerun-if-changed=ui/vault-thread-search-query.ts");
-    println!("cargo:rerun-if-changed=ui/vault-thread-search-client.ts");
-    println!("cargo:rerun-if-changed=ui/vault-thread-search-worker.ts");
-    println!("cargo:rerun-if-changed=ui/search.ts");
-    println!("cargo:rerun-if-changed=ui/ThreadSearch.svelte");
     println!("cargo:rerun-if-changed=../../package-lock.json");
     println!("cargo:rerun-if-changed=../../tools/svelte-check/package.json");
     println!("cargo:rerun-if-changed=../../tools/svelte-check/package-lock.json");
     println!("cargo:rerun-if-changed=../../tools/svelte-check/check.cjs");
-    println!("cargo:rerun-if-changed=ui/OwnerRecordEditor.svelte");
-    println!("cargo:rerun-if-changed=ui/OwnerLocalExport.svelte");
     println!("cargo:rerun-if-changed=ui/vault-owner-controller.ts");
     println!("cargo:rerun-if-changed=ui/vault-login-prf.ts");
     println!("cargo:rerun-if-changed=ui/vault-record-source.ts");
-    println!("cargo:rerun-if-changed=ui/agent-record-crypto.ts");
-    println!("cargo:rerun-if-changed=ui/agent-record-proof.ts");
-    println!("cargo:rerun-if-changed=ui/vault-record-approval.ts");
     println!("cargo:rerun-if-changed=ui/vault-record-content.ts");
     println!("cargo:rerun-if-changed=ui/vault-record-recipient-envelope.ts");
     println!("cargo:rerun-if-changed=ui/recipient-directory-v2.ts");
@@ -115,9 +87,6 @@ fn main() {
     println!("cargo:rerun-if-changed=ui/waitlist.ts");
     println!("cargo:rerun-if-changed=ui/Complete.svelte");
     println!("cargo:rerun-if-changed=ui/complete.ts");
-    println!("cargo:rerun-if-changed=ui/AgentOAuth.svelte");
-    println!("cargo:rerun-if-changed=ui/vault-note.ts");
-    println!("cargo:rerun-if-changed=ui/agent-crypto.ts");
     println!("cargo:rerun-if-changed=ui/locale.ts");
     println!("cargo:rerun-if-changed=ui/vault-crypto.ts");
     println!("cargo:rerun-if-changed=ui/vault-recipient-envelope.ts");
@@ -211,25 +180,6 @@ fn main() {
     assert!(status.success(), "Worker UI Svelte check failed");
     let vite = manifest.join("../../node_modules/.bin/vite");
     println!("cargo:rerun-if-env-changed=MIKAKI_UI_COVERAGE");
-    fs::copy(
-        repository.join("node_modules/@sqlite.org/sqlite-wasm/dist/sqlite3.wasm"),
-        output.join("sqlite3.wasm"),
-    )
-    .expect("Pinned SQLite WASM runtime is required; run npm ci");
-    // Vite library mode inlines URL-referenced WASM into JS. Bundle this dedicated
-    // browser Worker with esbuild to keep the pinned WASM in its own response.
-    let mut search_build = Command::new(repository.join("node_modules/.bin/esbuild"));
-    search_build
-        .arg(manifest.join("ui/search.ts"))
-        .args(["--bundle", "--platform=browser", "--format=esm", "--minify"])
-        .arg(format!("--outfile={}", output.join("search.js").display()));
-    if env::var("MIKAKI_UI_COVERAGE").as_deref() == Ok("1") {
-        search_build.arg("--sourcemap=external");
-    }
-    let status = search_build
-        .status()
-        .expect("esbuild is required; run npm ci");
-    assert!(status.success(), "Search Worker build failed");
     let mut assistant_build = Command::new(repository.join("node_modules/.bin/esbuild"));
     assistant_build
         .arg(manifest.join("ui/work-assistant.ts"))

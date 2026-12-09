@@ -82,10 +82,10 @@ Local fixtures use synthetic conversations and Passkey PRF; no real conversation
 or production Vault is accessed.
 
 Sender tests cover text/source mapping, limits, destination validation, exact
-peer/origin, cancellation and receipts. Receiver [contract tests](../local/conformance/vault-app-archive-handoff.test.ts)
-cover refusal, provenance mismatch, expiry/disposal and sequence validation.
-The [Owner workspace browser test](../local/conformance/vault-owner-workspace-browser.test.ts)
-adds cross-origin receipt, real workerd/D1/R2 storage, lost-response exact retry,
+peer/origin, cancellation and receipts. Receiver contract tests (`local/conformance/vault-app-archive-handoff.test.ts`, retired per [ADR 0018](adr/0018-idp-focused-slimming.md))
+covered refusal, provenance mismatch, expiry/disposal and sequence validation.
+The Owner workspace browser test (`local/conformance/vault-owner-workspace-browser.test.ts`, retired per [ADR 0018](adr/0018-idp-focused-slimming.md))
+added cross-origin receipt, real workerd/D1/R2 storage, lost-response exact retry,
 receipt timing and reopening. Bundle the actual Cloudflare OS sender instead of
 the default protocol fixture by setting its checkout root:
 

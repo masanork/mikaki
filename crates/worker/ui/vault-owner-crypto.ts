@@ -1,7 +1,3 @@
-import { parseApprovedRecordNote, type ApprovedRecordNote } from './vault-record-approval.ts';
-import { sealApprovedRecordProof } from './agent-record-proof.ts';
-import type { AgentRecipient } from './agent-crypto.ts';
-import type { RecordAgentEnvelope } from './agent-record-crypto.ts';
 // Versioned owner-key and record crypto for the owner Vault.
 import { decodeBase64Url, encodeBase64Url } from './vault-crypto.ts';
 import { ownerLoginPrfInput } from './vault-login-prf.ts';
@@ -47,12 +43,6 @@ const NONCE = 12;
 const TAG = 16;
 export const OWNER_KEY_SUITE = 'PRF-HKDF-SHA256-AES256GCM-v2';
 export const OWNER_RECORD_MAX_BYTES = 24 * 1024;
-export const OWNER_WORKSPACE_MAX_BYTES = 2 * 1024 * 1024;
-function recordMaxBytes(item: OwnerRecordContext): number {
-  return item.collectionId === 'workspace-snapshots' && item.kind === 'workspace-snapshot'
-    ? OWNER_WORKSPACE_MAX_BYTES
-    : OWNER_RECORD_MAX_BYTES;
-}
 const random = (length: number): Bytes => crypto.getRandomValues(new Uint8Array(length));
 function concat(...parts: Bytes[]): Bytes {
   const bytes = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
@@ -361,7 +351,7 @@ export async function sealOwnerRecord(
   item: OwnerRecordContext,
 ): Promise<OwnerRecord> {
   ownerHandle(key);
-  if (plaintext.length > recordMaxBytes(item) - 1 - NONCE - TAG)
+  if (plaintext.length > OWNER_RECORD_MAX_BYTES - 1 - NONCE - TAG)
     throw new Error('record too large');
   const content = recordAad('mikaki-vault-record-content', context, item);
   const keyAad = recordAad('mikaki-vault-record-key', context, item);
@@ -408,7 +398,7 @@ export async function openOwnerRecord(
   if (value['format_version'] !== 2) throw new Error('unsupported record format');
   if (typeof value['ciphertext'] !== 'string' || typeof value['key_envelope'] !== 'string')
     throw new Error('invalid record');
-  const body = decode(value['ciphertext'], 1 + NONCE + TAG, recordMaxBytes(item));
+  const body = decode(value['ciphertext'], 1 + NONCE + TAG, OWNER_RECORD_MAX_BYTES);
   const envelope = decode(value['key_envelope'], 1 + NONCE + KEY + TAG);
   if (body[0] !== 2 || envelope[0] !== 2) throw new Error('invalid record version');
   const raw = new Uint8Array(
@@ -560,117 +550,6 @@ export async function sealOwnerRecordUserInfoRecipient(
     });
   } finally {
     plaintext?.fill(0);
-    raw?.fill(0);
-  }
-}
-
-export type PreparedApprovedOwnerRecord = Readonly<{
-  proposal_id: string;
-  request_hash: string;
-  operation_id: string;
-  candidate: string;
-  candidate_sha256: string;
-  proof: RecordAgentEnvelope;
-}>;
-// Operation-only proof of a freshly sealed note. No callback or raw content-key
-// accessor is available to the owner UI, and existing source keys are never sent.
-export async function sealApprovedOwnerRecord(
-  value: ApprovedRecordNote,
-  operationId: string,
-  recipientValue: AgentRecipient,
-  key: CryptoKey,
-  ownerContext: OwnerKeyContext,
-): Promise<PreparedApprovedOwnerRecord> {
-  const proposal = parseApprovedRecordNote(value),
-    context = ownerKeyContext(ownerContext);
-  const recipient = Object.freeze({
-    ...recipientValue,
-    public_jwk: { ...recipientValue.public_jwk },
-  });
-  const target = proposal.target;
-  if (
-    !/^[A-Za-z0-9_-]{43}$/.test(operationId) ||
-    target.origin !== context.origin ||
-    target.owner_id !== context.ownerId ||
-    target.vault_id !== context.vaultId ||
-    proposal.authority.key_generation !== context.keyGeneration ||
-    recipient.enabled === false
-  )
-    throw new Error('Wrong approved note binding');
-  const item = {
-    collectionId: target.collection_id,
-    recordId: target.record_id,
-    kind: target.kind,
-    revision: target.revision + 1,
-  };
-  const bytes = new TextEncoder().encode(proposal.payload);
-  let restored: Bytes | undefined, raw: Bytes | undefined;
-  try {
-    const sealed = await sealOwnerRecord(bytes, key, context, item);
-    restored = await openOwnerRecord(sealed, key, context, item);
-    if (restored.length !== bytes.length || restored.some((byte, index) => byte !== bytes[index]))
-      throw new Error('Candidate verification failed');
-    const candidate = JSON.stringify({
-      format_version: 2,
-      vault_id: context.vaultId,
-      key_generation: context.keyGeneration,
-      owner_key_revision: proposal.authority.owner_key_revision,
-      kind: target.kind,
-      revision: item.revision,
-      ciphertext: sealed.ciphertext,
-      key_envelope: sealed.key_envelope,
-    });
-    const candidateHash = encodeBase64Url(
-      new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(candidate))),
-    );
-    const candidateSource = parseVaultRecordSource({
-      storage_version: 2,
-      origin: context.origin,
-      owner_id: context.ownerId,
-      vault_id: context.vaultId,
-      collection_id: item.collectionId,
-      record_id: item.recordId,
-      kind: item.kind,
-      revision: item.revision,
-      ciphertext_sha256: await vaultCiphertextDigest(sealed.ciphertext),
-    });
-    const envelope = decode(sealed.key_envelope, 1 + NONCE + KEY + TAG);
-    raw = new Uint8Array(
-      await crypto.subtle.decrypt(
-        {
-          name: 'AES-GCM',
-          iv: envelope.slice(1, 1 + NONCE),
-          additionalData: recordAad('mikaki-vault-record-key', context, item),
-        },
-        key,
-        envelope.slice(1 + NONCE),
-      ),
-    );
-    const proof = await sealApprovedRecordProof(raw, recipient, {
-      owner: context.ownerId,
-      grant_id: proposal.grant_id,
-      key_id: recipient.key_id,
-      resource: recipient.resource,
-      expires_at: proposal.expires_at,
-      proposal_id: proposal.proposal_id,
-      request_hash: proposal.request_hash,
-      operation_id: operationId,
-      candidate_sha256: candidateHash,
-      target,
-      authority: proposal.authority,
-      candidate_source: candidateSource,
-    });
-    return Object.freeze({
-      proposal_id: proposal.proposal_id,
-      request_hash: proposal.request_hash,
-      operation_id: operationId,
-      candidate,
-      candidate_sha256: candidateHash,
-      proof,
-    });
-  } finally {
-    bytes.fill(0);
-    restored?.fill(0);
     raw?.fill(0);
   }
 }

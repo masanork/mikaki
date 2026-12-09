@@ -63,7 +63,6 @@ jobs:
           node --test scripts/wallet-multipaz-checkout.test.ts
           npm run test:identity-trust-freshness
           npm run test:webauthn-fuzz
-          node --test scripts/static-sql.test.ts
           node --test scripts/audit-email-bridge-schema.test.mjs
           npm run test:work-authority-packet
           npm run test:work-authority-allocation
@@ -75,7 +74,6 @@ jobs:
           node scripts/check-upstream-pins.ts
           npm run test:worker-budgets
           node --test scripts/publish-metrics.test.mjs
-          npm run test:agent-preparation
           npm run test:work-artifacts-inspection
           node --test local/conformance/work-webmcp.test.ts
           cargo fmt --all -- --check
@@ -86,7 +84,6 @@ jobs:
           npm run format:check
           npm run check:ui
           npm run check:worker-ui
-          npm run check:agent-worker
           npm run check:product-sources
           npm run check:service-authority
           npm run check:work-sources
@@ -294,21 +291,6 @@ jobs:
           git rev-parse HEAD > artifacts/security-authentication/source-commit.txt
           sha256sum crates/worker/build/worker/shim.mjs crates/worker/build/index.js crates/worker/build/index_bg.wasm > artifacts/security-authentication/bundle-sha256.txt
           npm run test:security-authentication | tee artifacts/security-authentication/results.txt
-      - name: Packaged capability attack matrix (SEC-02 and SEC-18)
-        run: |
-          set -o pipefail
-          mkdir -p artifacts/security-boundaries
-          git rev-parse HEAD > artifacts/security-boundaries/source-commit.txt
-          sha256sum crates/worker/build/worker/service.mjs crates/worker/build/worker/shim.mjs crates/worker/build/index.js crates/worker/build/index_bg.wasm > artifacts/security-boundaries/bundle-sha256.txt
-          npm run test:security-boundaries | tee artifacts/security-boundaries/results.txt
-      - name: Agent grant disclosure and commit matrix (SEC-06 and SEC-09)
-        run: |
-          set -o pipefail
-          mkdir -p artifacts/security-grants
-          git rev-parse HEAD > artifacts/security-grants/source-commit.txt
-          sha256sum crates/worker/build/worker/service.mjs crates/worker/build/worker/shim.mjs crates/worker/build/index.js crates/worker/build/index_bg.wasm > artifacts/security-grants/bundle-sha256.txt
-          sha256sum crates/agent-worker/*.ts > artifacts/security-grants/agent-source-sha256.txt
-          npm run test:security-grants | tee artifacts/security-grants/results.txt
       - name: Product Worker contracts
         run: |
           cargo build --locked --manifest-path design/probes/native-identity-http/Cargo.toml --bin oid4vp_transport
@@ -535,7 +517,6 @@ jobs:
       - run: |
           npm ci
           npm ci --prefix design/probes
-          npm ci --prefix design/probes/vault-search
       - name: Verify dependency policy failure handling
         run: node --test scripts/check-dependency-advisories.test.ts
       - name: Audit every tracked Cargo, npm and Gradle lockfile
@@ -553,7 +534,6 @@ jobs:
           cargo audit --file Cargo.lock
           cargo audit --file design/probes/pqc/Cargo.lock
           npm audit --prefix design/probes --audit-level=low
-          npm audit --prefix design/probes/vault-search --audit-level=low
           npm audit --prefix tools/svelte-check --audit-level=low
           npm audit --audit-level=low
           npm sbom --sbom-format=cyclonedx --sbom-type=application > /dev/null
@@ -599,14 +579,9 @@ jobs:
         run: |
           if [ -f /etc/apt/apt-mirrors.txt ]; then sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' /etc/apt/apt-mirrors.txt; fi
           npx playwright install --with-deps chromium
-          npm ci --prefix design/probes/vault-search
-          npm run test:vault-thread-search
           npm run test:worker-browser
-          npm run test:agent-integration
           npm run test:vault-transfer
           npm run test:vault-disclosure
-          npm run test:vault-notes
-          npm run test:attribute-commit
           # Includes local/test/docs-rp.test.ts; do not start the same RP suite twice.
           npm run test:e2e
       - id: measurements

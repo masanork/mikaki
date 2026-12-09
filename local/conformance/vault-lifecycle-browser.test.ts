@@ -1,5 +1,3 @@
-// Retired editors are exercised as components; they are absent from the product entry.
-import { withRetiredOwnerUi } from './support/retired-owner-ui.ts';
 import { auditAccessibility } from './support/accessibility-audit.ts';
 import { startBrowserEvidence } from './support/browser-evidence.ts';
 import { test } from 'node:test';
@@ -30,7 +28,7 @@ async function exerciseLifecycle(notifications: Notifications) {
   let finishOwnerCheck = () => {};
   try {
     await harness.listen();
-    const worker = await withRetiredOwnerUi(harness.getWorker('mikaki-op-worker'));
+    const worker = harness.getWorker('mikaki-op-worker');
     await worker.applyD1Migrations('DB');
     const { DB } = await worker.getEnv();
     const policy = JSON.parse(
@@ -225,14 +223,12 @@ async function exerciseLifecycle(notifications: Notifications) {
     }
     await open();
     await page.locator('#name').fill('Discarded private draft');
-    await page.locator('textarea').fill('Discarded private note');
-    // Cancelling a voluntary lock retains both editors and decrypted previews.
+    // Cancelling a voluntary lock retains the editor and decrypted display.
     page.once('dialog', (dialog) => {
       void dialog.dismiss();
     });
     await lock.click();
     await expect(page.locator('#name')).toHaveValue('Discarded private draft');
-    await expect(page.locator('textarea')).toHaveValue('Discarded private note');
     await expect(locked).toHaveCount(0);
     page.once('dialog', (dialog) => {
       void dialog.accept();
@@ -246,7 +242,7 @@ async function exerciseLifecycle(notifications: Notifications) {
     await expect(page.locator('#vault-status-main')).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(reopen).toBeFocused();
-    assert.equal(await page.locator('#name, textarea').count(), 0);
+    assert.equal(await page.locator('#name').count(), 0);
     await page.keyboard.press('Enter');
     await expect(page.locator('#product-main')).toBeFocused();
     await page.keyboard.press('Tab');
@@ -329,7 +325,7 @@ async function exerciseLifecycle(notifications: Notifications) {
     finishCheck();
     holdCheck = null;
     await checkedWhileHidden;
-    // Re-hiding invalidates the OwnerWorkspace resume generation. Its stale
+    // Re-hiding invalidates the Owner Vault resume generation. Its stale
     // result fails closed rather than restoring the previous decrypted draft.
     await expect(locked).toBeVisible();
     assert.equal(await page.locator('#name').count(), 0);
@@ -407,7 +403,7 @@ async function exerciseLifecycle(notifications: Notifications) {
       await page.getByRole('button', { name: 'Reload profile', exact: true }).click();
     }
     await expect(locked).toBeVisible();
-    assert.equal(await page.locator('#name, textarea').count(), 0);
+    assert.equal(await page.locator('#name').count(), 0);
     // The init script creates fresh counters on navigation. Capture denied API
     // attempts from the logout tab in the Node binding, keyed by page and
     // document state, so the confirm-form attempt survives the result document.
@@ -438,6 +434,6 @@ async function exerciseLifecycle(notifications: Notifications) {
 }
 
 for (const notifications of ['available', 'storage-only', 'unavailable'] as const) {
-  test(`OwnerWorkspace lifecycle with ${notifications} cross-tab notifications`, () =>
+  test(`Owner Vault lifecycle with ${notifications} cross-tab notifications`, () =>
     exerciseLifecycle(notifications));
 }

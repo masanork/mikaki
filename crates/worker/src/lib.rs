@@ -70,22 +70,15 @@ mod i18n;
 mod vault_authzen;
 
 #[cfg(target_arch = "wasm32")]
-mod agent_access;
-#[cfg(target_arch = "wasm32")]
 mod owner_passkeys;
 #[cfg(target_arch = "wasm32")]
 mod release_profile;
-#[cfg(target_arch = "wasm32")]
-mod vault_approved;
-#[cfg(target_arch = "wasm32")]
 #[cfg(target_arch = "wasm32")]
 mod vault_claim_releases;
 #[cfg(all(target_arch = "wasm32", feature = "worker-entry"))]
 mod vault_gc;
 #[cfg(target_arch = "wasm32")]
 mod vault_http;
-#[cfg(target_arch = "wasm32")]
-mod vault_owner_approved;
 #[cfg(target_arch = "wasm32")]
 mod vault_owner_keys;
 #[cfg(target_arch = "wasm32")]
@@ -2446,10 +2439,6 @@ pub async fn main(
             "/vault/records/personal/name/releases",
             vault_claim_releases::revoke_record,
         )
-        .post_async(
-            "/vault/records/:collection/:record/approved",
-            vault_owner_records::approved,
-        )
         .get_async("/vault/records/:collection", vault_owner_records::list)
         .get_async(
             "/vault/records/:collection/:record",
@@ -2482,11 +2471,7 @@ pub async fn main(
         .get_async("/vault/passkeys", owner_passkeys::list)
         .post_async("/vault/passkeys/start", owner_passkeys::start)
         .post_async("/vault/passkeys/finish", owner_passkeys::finish)
-        .get_async("/vault/agents/:operation", agent_access::route)
-        .post_async("/vault/agents/:operation", agent_access::route)
         .get_async("/vault/vault.js", vault_ui::script)
-        .get_async("/vault/search.js", vault_ui::search_script)
-        .get_async("/vault/sqlite3.wasm", vault_ui::search_wasm)
         .run(req, env)
         .await
         .or_else(|error| {

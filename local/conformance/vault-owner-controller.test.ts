@@ -2,11 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { VaultScope } from '../../crates/worker/ui/vault-lifecycle.ts';
 import { OwnerVaultController } from '../../crates/worker/ui/vault-owner-controller.ts';
-import {
-  OwnerRecordStore,
-  OWNER_NAME,
-  OWNER_NOTE,
-} from '../../crates/worker/ui/vault-owner-record-store.ts';
+import { OwnerRecordStore, OWNER_NAME } from '../../crates/worker/ui/vault-owner-record-store.ts';
 import { encodeBase64Url } from '../../crates/worker/ui/vault-crypto.ts';
 import type { OwnerPrfEvaluator } from '../../crates/worker/ui/vault-owner-session.ts';
 
@@ -212,7 +208,11 @@ test('unified owner controller opens once, preserves exact retries, uses fresh r
   const f = fixture();
   await f.owner.open();
   const name = new OwnerRecordStore(f.owner, OWNER_NAME),
-    note = new OwnerRecordStore(f.owner, OWNER_NOTE);
+    other = new OwnerRecordStore(f.owner, {
+      collectionId: 'personal',
+      recordId: 'other',
+      kind: 'other',
+    });
   assert.deepEqual(await name.read(), { revision: 0, deleted: false, record: null });
   const first = await name.prepare('PUT', 0, new TextEncoder().encode('First name'));
   f.lose();
@@ -226,7 +226,7 @@ test('unified owner controller opens once, preserves exact retries, uses fresh r
   const opened = await name.readPlaintext(await name.read());
   assert.equal(new TextDecoder().decode(opened), 'First name');
   opened.fill(0);
-  await note.commit(await note.prepare('PUT', 0, new TextEncoder().encode('Independent note')));
+  await other.commit(await other.prepare('PUT', 0, new TextEncoder().encode('Independent record')));
   const second = await name.prepare('PUT', 1, new TextEncoder().encode('First name'));
   assert.notEqual(JSON.parse(first.body).ciphertext, JSON.parse(second.body).ciphertext);
   await name.commit(second);

@@ -1,6 +1,6 @@
 # Focus Mikaki on IdP, OID4VCI issuance, and zero-knowledge UserInfo
 
-**Status:** Accepted, 2026-12-09. Steps 1 and 2 are implemented; Step 3 is a staged follow-up change.
+**Status:** Accepted, 2026-12-09. Steps 1–3 are implemented.
 
 ## Context
 
@@ -18,7 +18,7 @@ Focus Mikaki on its IdP, credential-issuance, and zero-knowledge UserInfo respon
 
 1. **Step 1 (implemented):** Retire the first-party Tauri rich client (`apps/mikaki-client`) and its client-only UI, APK/macOS build, and qualification harnesses (native client UI conformance tests and native build scripts). Relocate shared dependencies (`vendor/civ-card` and `config/mobile-client-registration.json`), retain `design/probes/native-identity-http` as a standalone host OID4VP HTTP test probe, and retain `crates/identity`, `services/android-attestation-verifier`, and server-side OID4VCI/HAIP and native-RP OIDC endpoints. External native clients and wallets integrate over standard OIDC, OID4VCI, and OID4VP interfaces rather than living in this repository.
 2. **Step 2 (implemented):** Retire the MLS Chat beta (`crates/worker/src/messaging*`, `crates/worker/ui/ProductChat.svelte`, `crates/worker/ui/messaging*`, `.github/workflows/mls-probe.yml`, `.github/workflows/chat-beta-*`, `design/probes/mls`, and the `messaging-beta` / `messaging-qualification` build profiles). Retain `crates/worker/messaging-migrations/`, `crates/worker/wrangler.messaging-migrations.jsonc`, and `scripts/production-messaging-{schema,audit}.ts` solely as a read-only production D1 schema-audit baseline until a separate reviewed production migration drops the historical `messaging_*` tables.
-3. **Step 3 (planned):** Slim Owner Vault to minimal zero-knowledge UserInfo custody (`personal/name` sharing and release, `userinfo-claim-worker`, and Passkey PRF key management), retiring generic owner notes, conversation archive import/FTS5 search, and Vault-snapshot MCP/export UI.
+3. **Step 3 (implemented):** Slim Owner Vault to minimal zero-knowledge UserInfo custody (`personal/name` sharing and release, `userinfo-claim-worker`, and Passkey PRF key management), retiring generic owner notes (`owner_note`), conversation archive import/SQLite FTS5 search (`/vault/search.js`, `/vault/sqlite3.wasm`, `design/probes/vault-search`), workspace snapshots/local export/Vault WebMCP, the dormant Vault-snapshot MCP worker (`crates/agent-worker`, `integrations/grok-bot`, `AgentStore`), and the retired test-only `OwnerWorkspace.svelte` / `RetiredOwnerSession.svelte` wrapper. Encrypted `personal/name` custody and `OwnerNameSharing.svelte` are promoted directly into the live `/vault` UI (`ProductWorkspace.svelte`), while `crates/worker/migrations/` and `scripts/production-{owner-schema,worker-inventory}.ts` retain the production D1 schema audit and `AGENT_ACCESS` absence guard unchanged.
 
 Work Delegation (`ADR 0016`, `ADR 0017`) remains opt-in and untouched during Steps 1–3 for separate evaluation afterward.
 

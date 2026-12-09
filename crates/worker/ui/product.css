@@ -124,19 +124,6 @@ a {
   color: #fff;
   text-decoration: underline;
 }
-.archive-message {
-  border-top: 1px solid var(--product-border, #64766b);
-  padding-block: 1rem;
-}
-.archive-message time {
-  display: block;
-  font-size: 0.8rem;
-  opacity: 0.65;
-}
-.archive-message p {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
 .product-main {
   width: min(100% - 6rem, 1240px);
   margin: 3.5rem auto;
@@ -1177,27 +1164,6 @@ a {
 }
 .product-skip:focus {
   transform: none;
-}
-/* Private archive search keeps the same quiet, tactile workspace surface. */
-.thread-search-hits {
-  list-style: none;
-  padding: 0;
-}
-.thread-search-hits button {
-  width: 100%;
-  text-align: start;
-  display: grid;
-  gap: 0.4rem;
-  margin-block: 0.5rem;
-}
-.thread-search-hits span {
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-.archive-message:focus,
-#thread-title:focus {
-  outline: 2px solid var(--product-accent, #8c8157);
-  outline-offset: 4px;
 }
 .waitlist-entries {
   list-style: none;

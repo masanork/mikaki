@@ -38,7 +38,10 @@ export async function prepareWorkAuthority(account: string, outputParent: string
   const env = { ...process.env, GITHUB_SHA: source.commit, CARGO_NET_OFFLINE: 'true' };
   const commands = [
     { executable: 'worker-build', args: ['--release', 'crates/worker', '--locked'] },
-    { executable: process.execPath, args: ['scripts/build-service-catalog.ts', '--check'] },
+    {
+      executable: process.execPath,
+      args: ['node_modules/typescript/bin/tsc', '--project', 'crates/worker/service/tsconfig.json'],
+    },
     { executable: process.execPath, args: ['scripts/build-op-authority.ts'] },
   ];
   for (const [index, command] of commands.entries()) {

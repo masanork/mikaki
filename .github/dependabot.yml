@@ -30,7 +30,6 @@ updates:
     directories:
       - /
       - /design/probes
-      - /design/probes/vault-search
       - /tools/svelte-check
     schedule:
       interval: weekly

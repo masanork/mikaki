@@ -4,7 +4,6 @@
 **/pkg-web/
 **/.wrangler/
 **/.dev.vars*
-!crates/agent-worker/.dev.vars.example
 **/__pycache__/
 **/dist/
 /local/generated/
