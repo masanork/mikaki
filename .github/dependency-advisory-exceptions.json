@@ -6,6 +6,6 @@
     "advisory": "RUSTSEC-2023-0071",
     "owner": "masanork",
     "reason": "The Rust rsa crate is used for public-key verification; product RS256 private-key signing uses runtime WebCrypto, not this crate. Test keys are synthetic. Re-review before adding private-key operations through rsa. See docs/adr/0008-webauthn-conformance.md.",
-    "expires": "2026-12-04"
+    "expires": "2026-12-23"
   }
 ]

@@ -13,7 +13,7 @@ path = "src/oid4vp_transport.rs"
 openidconnect = "=4.1.0"
 serde_json = "1"
 tokio = { version = "1", features = ["io-util", "net", "time", "sync"] }
-url = "=2.5.8"
+url = "=2.5.9"
 zeroize = "1.9"
 
 [workspace]
