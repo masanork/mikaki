@@ -17,6 +17,7 @@ test('named OP authority limits claim release without downstream D1 or R2 bindin
   opConfig.assets.directory = new URL('../../assets', import.meta.url).pathname;
   opConfig.main = `${root}crates/worker/service/entrypoint.ts`;
   opConfig.d1_databases[0].migrations_dir = `${root}crates/worker/migrations`;
+  opConfig.services = [{ binding: 'USERINFO_CLAIMS', service: 'isolated-claims' }];
   const harness = createTestHarness({
     root,
     workers: [

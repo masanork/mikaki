@@ -45,7 +45,7 @@
   let name = $state(''),
     savedName = $state(''),
     profileRevision = $state(0);
-  let pending: PreparedOwnerMutation | null = $state(null);
+  let pending = $state.raw<PreparedOwnerMutation | null>(null);
   const dirty = $derived(pending !== null || name !== savedName);
   const ja = $derived(locale === 'ja');
 

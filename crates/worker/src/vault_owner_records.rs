@@ -218,8 +218,7 @@ pub async fn get(request: Request, context: RouteContext<()>) -> worker::Result<
     let Ok(Some(object)) = bucket.get(object_key).execute().await else {
         return error(503, "storage_unavailable");
     };
-    let max_ciphertext = ciphertext_limit(collection, &selected.kind);
-    if object.size() > max_ciphertext as u64 {
+    if object.size() > MAX_CIPHERTEXT as u64 {
         return error(503, "storage_unavailable");
     }
     let Some(body) = object.body() else {
@@ -228,7 +227,7 @@ pub async fn get(request: Request, context: RouteContext<()>) -> worker::Result<
     let Ok(bytes) = body.bytes().await else {
         return error(503, "storage_unavailable");
     };
-    if !(29..=max_ciphertext).contains(&bytes.len())
+    if !(29..=MAX_CIPHERTEXT).contains(&bytes.len())
         || bytes.first() != Some(&2)
         || URL_SAFE_NO_PAD.encode(Sha256::digest(&bytes)) != *digest
     {
