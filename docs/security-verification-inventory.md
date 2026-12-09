@@ -23,9 +23,9 @@ There are 18 tracked lockfiles at this baseline: 12 Cargo, 5 npm and 1 Gradle. T
 | Lockfile | Explicit advisory-job target | Effective scope to classify |
 | --- | --- | --- |
 | [Root Cargo](../Cargo.lock) | OSV + `cargo audit --file Cargo.lock` | Shared workspace and its target-specific/runtime/build dependencies. |
-| [Native application](../apps/mikaki-client/src-tauri/Cargo.lock) | OSV | Native Tauri client and plugins selected by its build. |
-| [Proximity plugin](../apps/mikaki-client/plugins/identity-proximity/Cargo.lock) | OSV | Standalone plugin build/test graph; compare with the application's selected graph. |
-| [Vendored card package](../apps/mikaki-client/vendor/civ-card/Cargo.lock) | OSV | Determine standalone development use versus the consuming application's lockfile. |
+| Native application (`apps/mikaki-client/src-tauri/Cargo.lock`, retired per [ADR 0018](adr/0018-idp-focused-slimming.md)) | Retired | Former Tauri client graph (removed in Step 1). |
+| Proximity plugin (`apps/mikaki-client/plugins/identity-proximity/Cargo.lock`, retired per [ADR 0018](adr/0018-idp-focused-slimming.md)) | Retired | Former standalone plugin graph (removed in Step 1). |
+| [Vendored card package](../vendor/civ-card/Cargo.lock) | OSV | Standalone card parsing subset used by `mikaki-identity`. |
 | [ES256 probe](../design/probes/es256/Cargo.lock) | OSV | Isolated cryptographic interoperability probe. |
 | [JOSE probe](../design/probes/jose/Cargo.lock) | OSV | Isolated JOSE provider graph. |
 | [Custom JOSE probe](../design/probes/jose-custom/Cargo.lock) | OSV | Isolated alternate JOSE provider graph. |
@@ -35,7 +35,7 @@ There are 18 tracked lockfiles at this baseline: 12 Cargo, 5 npm and 1 Gradle. T
 | [Workers Rust probe](../design/probes/workers-rs/Cargo.lock) | OSV | Isolated adapter/toolchain probe. |
 | [Fuzz package](../fuzz/Cargo.lock) | OSV | Parser fuzzing dependencies and sanitizer/toolchain profile. |
 | [Root npm](../package-lock.json) | OSV + `npm audit --audit-level=low` | Root runtime, UI, build and test dependencies. |
-| [Native application npm](../apps/mikaki-client/package-lock.json) | OSV | Tauri application tooling. |
+| Native application npm (`apps/mikaki-client/package-lock.json`, retired per [ADR 0018](adr/0018-idp-focused-slimming.md)) | Retired | Former Tauri application tooling (removed in Step 1). |
 | [Probe npm](../design/probes/package-lock.json) | OSV + `npm audit --prefix design/probes --audit-level=low` | Shared probe tools. |
 | [Vault search probe npm](../design/probes/vault-search/package-lock.json) | OSV + `npm audit --prefix design/probes/vault-search --audit-level=low` | Search probe tools. |
 | [Svelte checker npm](../tools/svelte-check/package-lock.json) | OSV + `npm audit --prefix tools/svelte-check --audit-level=low` | Isolated Svelte checking tools. |

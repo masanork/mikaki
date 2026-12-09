@@ -9,7 +9,6 @@
 **/dist/
 /local/generated/
 /artifacts/
-/apps/mikaki-client/ui/fonts/
 /coverage/
 /.scannerwork/
 **/.svelte-check/
@@ -30,9 +29,7 @@
 **/pkg-web
 **/target
 
-# Android plugin and standalone verifier build outputs are local evidence.
-/apps/mikaki-client/plugins/*/android/build/
-/apps/mikaki-client/plugins/*/android/.tauri/
+# Standalone Android verifier build outputs are local evidence.
 /services/android-attestation-verifier/build/
 **/.gradle/
 **/.kotlin/

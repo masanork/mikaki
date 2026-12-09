@@ -169,10 +169,6 @@ jobs:
           node design/probes/pqc/browser.ts
       - name: Bunsen and Inter rendering in Chromium and WebKit
         run: npm run test:fonts
-      - name: Native client UI lifecycle
-        run: |
-          npm run test:mobile-ui
-          node --test local/conformance/identity-card-ui.test.ts local/conformance/identity-haip-ui.test.ts
       - name: MDS durable operation regressions
         run: node --test local/conformance/mds-operation.test.ts
       - name: Project size, coverage, and dependency trends
@@ -452,45 +448,6 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  native-client:
-    runs-on: macos-15
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .node-version
-          cache: npm
-          cache-dependency-path: apps/mikaki-client/package-lock.json
-      - run: rustup toolchain install 1.98.1 --profile minimal --target aarch64-apple-darwin,x86_64-apple-darwin
-      - uses: ./.github/actions/setup-rust-cache
-        with:
-          workspaces: apps/mikaki-client/src-tauri
-      - name: Native client library regressions
-        run: cargo test --locked --manifest-path apps/mikaki-client/src-tauri/Cargo.toml --lib
-      - run: npm ci --prefix apps/mikaki-client
-      - name: Build the macOS development app for Apple Silicon and Intel
-        working-directory: apps/mikaki-client
-        run: npm run build:macos -- --target universal-apple-darwin --ci
-      - name: Verify and archive the macOS development app
-        run: |
-          app='apps/mikaki-client/src-tauri/target/universal-apple-darwin/release/bundle/macos/Mikaki Dev.app'
-          codesign --verify --deep --strict --verbose=2 "$app"
-          lipo "$app/Contents/MacOS/mikaki-client" -verify_arch arm64
-          lipo "$app/Contents/MacOS/mikaki-client" -verify_arch x86_64
-          mkdir -p artifacts/macos-development
-          ditto -c -k --sequesterRsrc --keepParent "$app" artifacts/macos-development/Mikaki-Dev-universal.app.zip
-          (cd artifacts/macos-development && shasum -a 256 Mikaki-Dev-universal.app.zip > SHA256SUMS)
-          git rev-parse HEAD > artifacts/macos-development/source-commit.txt
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: mikaki-macos-development-universal-${{ github.run_attempt }}
-          path: artifacts/macos-development/
-          if-no-files-found: error
-          retention-days: 14
-
   jose-probes:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -521,64 +478,6 @@ jobs:
           done
       - name: Independent JOSE interoperability and rejection cases
         run: node --test --test-concurrency=1 design/probes/jose.test.ts design/probes/jose-custom.test.ts
-
-  android-client:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    env:
-      CI: true
-      WRANGLER_SEND_METRICS: false
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .node-version
-          cache: npm
-          cache-dependency-path: apps/mikaki-client/package-lock.json
-      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          cache-read-only: ${{ github.event_name == 'pull_request' }}
-      - name: Install pinned Android build targets
-        run: |
-          set -euo pipefail
-          rustup toolchain install 1.98.1 --profile minimal --target aarch64-linux-android
-          for attempt in 1 2 3; do
-            if "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.0' 'build-tools;36.0.0' 'ndk;28.2.13676358' \
-              && test -x "$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" \
-              && grep -Eq '^Pkg.Revision = 28\.2\.13676358$' "$ANDROID_HOME/ndk/28.2.13676358/source.properties"; then
-              break
-            fi
-            if [ "$attempt" = 3 ]; then
-              echo '::error::Pinned Android SDK/NDK installation failed after three attempts'
-              exit 1
-            fi
-            echo "::warning::Android SDK installation or validation failed; fetching a fresh archive (attempt $attempt)"
-            rm -rf "${ANDROID_HOME:?}/.temp" "$ANDROID_HOME/ndk/28.2.13676358"
-            sleep "$((attempt * 5))"
-          done
-          printf 'NDK_HOME=%s/ndk/28.2.13676358\n' "$ANDROID_HOME" >> "$GITHUB_ENV"
-      - run: npm ci --prefix apps/mikaki-client
-      - name: Build Android aarch64 debug APK
-        working-directory: apps/mikaki-client
-        run: npm run tauri -- android build --debug --target aarch64 --apk --ci
-      - name: Proximity protocol regressions
-        working-directory: apps/mikaki-client/src-tauri/gen/android
-        run: ./gradlew --no-daemon :tauri-plugin-identity-proximity:testDebugUnitTest
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: android-client-validation
-          path: |
-            apps/mikaki-client/src-tauri/gen/android/app/build/outputs/apk/**/debug/*.apk
-            apps/mikaki-client/plugins/identity-proximity/android/build/reports/tests/
-          if-no-files-found: ignore
-          retention-days: 14
 
   android-verifier:
     runs-on: ubuntu-24.04
@@ -799,9 +698,7 @@ jobs:
         verify,
         chat-release-candidate,
         dependency-advisories,
-        native-client,
         jose-probes,
-        android-client,
         android-verifier,
       ]
     permissions:
@@ -819,9 +716,7 @@ jobs:
         verify,
         release-candidate,
         dependency-advisories,
-        native-client,
         jose-probes,
-        android-client,
         android-verifier,
       ]
     permissions:
@@ -902,9 +797,7 @@ jobs:
         verify,
         dependency-advisories,
         website,
-        native-client,
         jose-probes,
-        android-client,
         android-verifier,
       ]
     runs-on: ubuntu-24.04

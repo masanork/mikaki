@@ -1,5 +1,5 @@
 //! Host test adapter for the exact native HTTP transport; no signing keys or Tauri UI.
-#[path = "../src/identity_issuance/presentation_transport.rs"]
+#[path = "presentation_transport.rs"]
 mod transport;
 use openidconnect::reqwest;
 use serde_json::{json, Value};

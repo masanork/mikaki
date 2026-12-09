@@ -72,14 +72,13 @@ jobs:
       - name: Exchange wire messages between isolated browser devices
         run: node --test --test-concurrency=1 design/probes/mls/browser.test.ts design/probes/mls/bindings.browser.test.ts design/probes/mls/persistence.browser.test.ts design/probes/mls/server.test.ts design/probes/mls/delivery.server.test.ts design/probes/mls/invitation.server.test.ts design/probes/mls/recovery.server.test.ts design/probes/mls/server.browser.test.ts design/probes/mls/vault-device.browser.test.ts design/probes/mls/chat.browser.test.ts design/probes/mls/peer-review.browser.test.ts design/probes/mls/replacement.server.test.ts design/probes/mls/replacement.browser.test.ts design/probes/mls/replacement-cancellation.server.test.ts design/probes/mls/replacement-cancellation.browser.test.ts design/probes/mls/admission-recovery.server.test.ts design/probes/mls/admission-recovery.browser.test.ts design/probes/mls/rejoin-recovery.server.test.ts design/probes/mls/rejoin-recovery.browser.test.ts design/probes/mls/rejoin-cancellation.server.test.ts design/probes/mls/rejoin-cancellation.browser.test.ts design/probes/mls/generation-negotiation.server.test.ts design/probes/mls/generation-negotiation.browser.test.ts design/probes/mls/replacement-stop.server.test.ts design/probes/mls/replacement-stop.browser.test.ts design/probes/mls/replacement-stop-recovery.browser.test.ts design/probes/mls/replacement-stop-chain.test.ts design/probes/mls/replacement-stop-chain.browser.test.ts design/probes/mls/replacement-stop-advanced.browser.test.ts
 
-      - name: Wallet and Chat product integration
+      - name: Chat product integration
         if: matrix.browser == 'chromium'
         env:
           MIKAKI_UI_COVERAGE: '1'
         run: |
           npm run test:messaging-beta
           cargo clippy --locked -p mikaki-worker --target wasm32-unknown-unknown --features messaging-beta --lib -- -D warnings
-          npm run test:wallet-chat-product
       - name: Merge actual Chromium coverage
         if: matrix.browser == 'chromium'
         run: node scripts/messaging-coverage.mjs

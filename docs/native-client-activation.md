@@ -94,7 +94,7 @@ evidence; it is not an applied remote D1 migration or a production backup.
 
 ## Public mobile registration
 
-[mobile-client-registration.json](../apps/mikaki-client/mobile-client-registration.json)
+[mobile-client-registration.json](../config/mobile-client-registration.json)
 reserves public client ID `dfd936fd-f33d-4f82-ae39-f25e08ec7948`, sector
 `mikaki-native.tossa.app`, and exactly
 `https://mikaki-native.tossa.app/oidc/native/callback`. The operator CLI
@@ -108,7 +108,7 @@ After the reviewed OP/schema activation:
 node scripts/client-admin.ts \
   --config crates/worker/wrangler.production.jsonc --remote yes \
   --action register-native \
-  --input apps/mikaki-client/mobile-client-registration.json \
+  --input config/mobile-client-registration.json \
   --actor masanork --reason 'Qualify installed Mikaki mobile OIDC client' \
   --apply yes
 ```

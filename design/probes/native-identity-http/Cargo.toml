@@ -7,7 +7,7 @@ publish = false
 # Compile the actual native adapter and transport without Tauri's desktop GUI.
 [[bin]]
 name = "oid4vp_transport"
-path = "../../../apps/mikaki-client/src-tauri/examples/oid4vp_transport.rs"
+path = "src/oid4vp_transport.rs"
 
 [dependencies]
 openidconnect = "=4.1.0"
