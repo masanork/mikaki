@@ -140,7 +140,7 @@ test('account pages use the product styles under CSP and fit a mobile viewport',
         ['/admin?lang=ja', '招待を発行'],
         ['/enroll/complete?lang=en', 'Registration complete'],
         ['/logout?lang=ja', 'ログアウト'],
-        ['/vault?lang=en', 'Wallet'],
+        ['/vault?lang=en', 'Account settings'],
       ]) {
         await page.goto(`${issuer}${path}`);
         await page.getByRole('heading', { name: heading, exact: true }).waitFor();
@@ -152,13 +152,8 @@ test('account pages use the product styles under CSP and fit a mobile viewport',
         );
         if (path.startsWith('/vault')) {
           assert.equal(await page.locator('.gate-background').count(), 0);
-          assert.deepEqual(
-            await page
-              .getByRole('navigation', { name: 'Pages' })
-              .getByRole('button')
-              .allTextContents(),
-            ['Wallet', 'Chat'],
-          );
+          await page.getByRole('button', { name: 'Unlock with passkey', exact: true }).waitFor();
+          assert.equal(await page.getByRole('navigation', { name: 'Pages' }).count(), 0);
           assert.equal(
             await page
               .locator('.product-mvp')

@@ -122,7 +122,7 @@ export async function auditBridgeSchema({ root, feature, stage, query }) {
 export function assertProductionConfig(bytes) {
   assert.equal(
     createHash('sha256').update(bytes).digest('hex'),
-    '92e2ab59a31bc70abe1c4403dd0e6d720759b8b990c1402cb4ab8ec339f5a385',
+    '27a78fdbef6579b4391059c9d1e05613e992004f7fa1a74f9b2bf0699e5334f7',
     'Production target config differs',
   );
 }

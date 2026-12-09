@@ -7,5 +7,14 @@
     "owner": "masanork",
     "reason": "The Rust rsa crate is used for public-key verification; product RS256 private-key signing uses runtime WebCrypto, not this crate. Test keys are synthetic. Re-review before adding private-key operations through rsa. See docs/adr/0008-webauthn-conformance.md.",
     "expires": "2026-12-23"
+  },
+  {
+    "lockfile": "design/probes/native-identity-http/Cargo.lock",
+    "package": "rsa",
+    "version": "0.9.10",
+    "advisory": "GHSA-c38w-74pg-36hr",
+    "owner": "masanork",
+    "reason": "The Rust rsa crate is used for public-key verification; product RS256 private-key signing uses runtime WebCrypto, not this crate. Test keys are synthetic. Re-review before adding private-key operations through rsa. See docs/adr/0008-webauthn-conformance.md.",
+    "expires": "2026-12-23"
   }
 ]

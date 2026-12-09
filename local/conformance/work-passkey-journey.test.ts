@@ -286,11 +286,15 @@ for (const lang of ['ja', 'en'] as const) {
       const sessionHash = createHash('sha256').update(sso.value).digest('base64url');
       const beforeWorkNavigation = assertions;
       const sourceLink = page.locator(`a[href="/work/source-review?lang=${lang}"]`);
-      // The current product entry intentionally exposes only Wallet and Chat.
+      // The current product entry intentionally exposes only the UserInfo profile and account settings.
       // This fixture separately enables Work and follows its explicit deep link;
       // it does not qualify discoverability from the normal product navigation.
-      await expect(page.getByRole('button', { name: 'Wallet', exact: true })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Chat', exact: true })).toBeVisible();
+      await expect(
+        page.getByRole('heading', {
+          name: lang === 'ja' ? 'プロフィール' : 'Profile',
+          exact: true,
+        }),
+      ).toBeVisible();
       await expect(sourceLink).toHaveCount(0);
       assert.equal(
         (
