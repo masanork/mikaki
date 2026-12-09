@@ -29,7 +29,7 @@ There are 18 tracked lockfiles at this baseline: 12 Cargo, 5 npm and 1 Gradle. T
 | [ES256 probe](../design/probes/es256/Cargo.lock) | OSV | Isolated cryptographic interoperability probe. |
 | [JOSE probe](../design/probes/jose/Cargo.lock) | OSV | Isolated JOSE provider graph. |
 | [Custom JOSE probe](../design/probes/jose-custom/Cargo.lock) | OSV | Isolated alternate JOSE provider graph. |
-| [MLS probe](../design/probes/mls/Cargo.lock) | OSV | Isolated messaging protocol graph. |
+| MLS probe (`design/probes/mls/Cargo.lock`, retired per [ADR 0018](adr/0018-idp-focused-slimming.md)) | Retired | Former isolated messaging protocol graph (removed in Step 2). |
 | [Native Identity HTTP probe](../design/probes/native-identity-http/Cargo.lock) | OSV | Native protocol/transport and release-test tooling. |
 | [PQC probe](../design/probes/pqc/Cargo.lock) | OSV + `cargo audit --file design/probes/pqc/Cargo.lock` | Isolated future-algorithm graph; retain its non-product status. |
 | [Workers Rust probe](../design/probes/workers-rs/Cargo.lock) | OSV | Isolated adapter/toolchain probe. |

@@ -120,14 +120,14 @@ explicit recovery must be designed together before activation.
 
 ## Evidence and remaining work
 
-[Eight workerd scenarios](../design/probes/mls/delivery.server.test.ts) exercise
+Eight workerd scenarios (`design/probes/mls/delivery.server.test.ts`, retired per ADR 0018) exercise
 bilateral authorization, origin/owner/generation isolation, device revocation,
 exact retries, changed-intent rejection, ordered consumption, block, expiry,
 capacity, competing inserts, successful D1 reply loss, all SSO predicates at
 insertion, authority loss during reads, post-sign lease checks and retained
 channel quotas across generation replacement.
 
-[Three delivery journeys per browser](../design/probes/mls/vault-device.browser.test.ts)
+Three delivery journeys per browser (`design/probes/mls/vault-device.browser.test.ts`, retired per ADR 0018)
 use actual Owner Vault/controller APIs, independent Wasm devices, encrypted
 IndexedDB state and real SSO/D1 handlers. They cover closed recipient pages,
 send/consume reply loss, exact envelope reuse after reload, forged acceptance,

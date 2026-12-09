@@ -86,7 +86,7 @@ test('current product routes preserve CSP, locale, keyboard and mobile access', 
         if (path === '/vault') {
           await expect(page.locator('.product-origin strong')).toHaveText('mikaki.test');
           assert.equal(await page.locator('.gate-background').count(), 0);
-          assert.equal(await page.locator('.mvp-tabs button').count(), 2);
+          assert.equal(await page.locator('.mvp-tabs').count(), 0);
           assert.doesNotMatch(response!.headers()['content-security-policy']!, /unsafe-inline/);
         }
         assert.equal(await page.locator('main').count(), 1);

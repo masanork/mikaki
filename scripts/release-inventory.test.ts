@@ -1,33 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import {
-  mkdtemp,
-  mkdir,
-  writeFile,
-  readFile,
-  rm,
-  symlink,
-  truncate,
-  copyFile,
-} from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, rm, symlink, truncate } from 'node:fs/promises';
 import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { createHash } from 'node:crypto';
-import {
-  releaseArguments,
-  MESSAGING_PACKAGE_FILES,
-  MESSAGING_PACKAGE_ENTRYPOINTS,
-  type ReleaseProfile,
-} from './release-profile.ts';
+import { releaseArguments, type ReleaseProfile } from './release-profile.ts';
 import { collectRelease, verifyRelease, releaseSource } from './release-inventory.ts';
 import { prepareReleaseUpload, verifyPreparedUpload } from './prepare-release-upload.ts';
-import {
-  MESSAGING_MIGRATIONS,
-  MESSAGING_MIGRATION_CONFIG,
-  MESSAGING_MIGRATION_DIRECTORY,
-} from './production-messaging-schema.ts';
 
 const source = { commit: 'a'.repeat(40), clean: true };
 const entries = ['index.js', 'index_bg.wasm', 'package.json', 'worker/shim.mjs'];
@@ -195,251 +175,22 @@ async function fixture() {
   return { root, archive };
 }
 
-async function betaFixture() {
-  const f = await fixture();
-  await mkdir(join(f.root, 'assets/fonts'), { recursive: true });
-  await mkdir(join(f.root, 'assets/chat'), { recursive: true });
-  await mkdir(join(f.root, 'artifacts/messaging-package'), { recursive: true });
-  await writeFile(join(f.root, 'assets/fonts/fonts.css'), 'font fixture');
-  await writeFile(join(f.root, 'assets/chat/client.js'), 'chat client');
-  await writeFile(join(f.root, 'assets/chat/crypto.wasm'), 'chat crypto');
-  await writeFile(
-    join(f.root, 'crates/worker/wrangler.production.jsonc'),
-    JSON.stringify({
-      ...JSON.parse(await readFile('crates/worker/wrangler.production.jsonc', 'utf8')),
-      name: 'op',
-      assets: { directory: '../../assets' },
-    }),
-  );
-  await mkdir(join(f.root, MESSAGING_MIGRATION_DIRECTORY), { recursive: true });
-  for (const { name } of MESSAGING_MIGRATIONS)
-    await copyFile(
-      join(MESSAGING_MIGRATION_DIRECTORY, name),
-      join(f.root, MESSAGING_MIGRATION_DIRECTORY, name),
-    );
-  await copyFile(MESSAGING_MIGRATION_CONFIG, join(f.root, MESSAGING_MIGRATION_CONFIG));
-  await writeFile(join(f.root, 'build/index_bg.wasm'), profileWasm('messaging-beta'));
-  f.archive();
-  const files = await Promise.all(
-    MESSAGING_PACKAGE_FILES.map(async (path) => {
-      const bytes = await readFile(
-        join(
-          f.root,
-          path.startsWith('assets/')
-            ? path
-            : 'build/' + path.slice('crates/worker/build-messaging-beta/'.length),
-        ),
-      );
-      return {
-        path,
-        bytes: bytes.length,
-        sha256: createHash('sha256').update(bytes).digest('hex'),
-      };
-    }),
-  );
-  const report = {
-    schema: 'mikaki-messaging-package-qualification-v2',
-    source,
-    profile: 'messaging-beta',
-    runtime: { build_profile: 'messaging-beta', source_commit: source.commit, source_clean: true },
-    entrypoints: MESSAGING_PACKAGE_ENTRYPOINTS,
-    files,
-    upload: {
-      entry: 'service.js',
-      raw: 1,
-      modules: [
-        {
-          name: 'service.js',
-          type: 'application/javascript+module',
-          bytes: 1,
-          sha256: 'a'.repeat(64),
-        },
-      ],
-    },
-  };
-  const writeReport = (value = report) =>
-    writeFile(join(f.root, 'artifacts/messaging-package/summary.json'), JSON.stringify(value));
-  await writeReport();
-  return { ...f, report, writeReport };
-}
-
 test('release profile selection rejects unknown and duplicate options', () => {
   assert.deepEqual(releaseArguments([]), { profile: 'default', allowDirty: false, operands: [] });
-  assert.deepEqual(releaseArguments(['path', '--profile', 'messaging-beta', '--allow-dirty']), {
-    profile: 'messaging-beta',
+  assert.deepEqual(releaseArguments(['path', '--profile', 'default', '--allow-dirty']), {
+    profile: 'default',
     allowDirty: true,
     operands: ['path'],
   });
   for (const args of [
     ['--profile'],
     ['--profile', 'all'],
-    ['--profile', 'default', '--profile', 'messaging-beta'],
+    ['--profile', 'messaging-beta'],
+    ['--profile', 'default', '--profile', 'default'],
     ['--allow-dirty', '--allow-dirty'],
     ['--unknown'],
   ]) {
     assert.throws(() => releaseArguments(args));
-  }
-});
-
-test('compiled beta and default modules cannot be relabeled, including without qualification evidence', async () => {
-  const f = await betaFixture();
-  try {
-    await assert.rejects(collectRelease(f.root, source), /Compiled release profile differs/);
-    const inventory = await collectRelease(f.root, source, 'messaging-beta');
-    assert.equal(inventory.profile, 'messaging-beta');
-    await assert.rejects(verifyRelease(f.root, inventory, source));
-    await verifyRelease(f.root, inventory, source, false, 'messaging-beta');
-    await rm(join(f.root, 'artifacts/messaging-package/summary.json'));
-    await assert.rejects(collectRelease(f.root, source, 'messaging-beta'), { code: 'ENOENT' });
-    await f.writeReport();
-    await writeFile(join(f.root, 'build/index_bg.wasm'), profileWasm('default'));
-    f.archive();
-    await assert.rejects(
-      collectRelease(f.root, source, 'messaging-beta'),
-      /Compiled release profile differs/,
-    );
-    const normal = await collectRelease(f.root, source);
-    assert.deepEqual(
-      normal.assets?.map((file) => file.name),
-      ['fonts/fonts.css'],
-    );
-    assert.equal(normal.messaging, undefined);
-  } finally {
-    await rm(f.root, { recursive: true, force: true });
-  }
-});
-
-test('Chat qualification binds source, runtime, archive members and exact lazy assets', async () => {
-  const f = await betaFixture();
-  try {
-    for (const mutate of [
-      (q: typeof f.report) => {
-        q.source = { ...source, commit: 'b'.repeat(40) };
-      },
-      (q: typeof f.report) => {
-        q.runtime.build_profile = 'default';
-      },
-      (q: typeof f.report) => {
-        q.runtime.source_clean = false;
-      },
-      (q: typeof f.report) => {
-        q.files[0]!.sha256 = '0'.repeat(64);
-      },
-      (q: typeof f.report) => {
-        q.entrypoints = q.entrypoints.slice(1);
-      },
-      (q: typeof f.report) => {
-        q.upload.raw++;
-      },
-    ]) {
-      const q = structuredClone(f.report);
-      mutate(q);
-      await f.writeReport(q);
-      await assert.rejects(collectRelease(f.root, source, 'messaging-beta'));
-    }
-    await f.writeReport();
-    await writeFile(join(f.root, 'assets/chat/client.js'), 'substituted client');
-    await assert.rejects(
-      collectRelease(f.root, source, 'messaging-beta'),
-      /differ from qualified bytes/,
-    );
-    await writeFile(join(f.root, 'assets/chat/client.js'), 'chat client');
-    await writeFile(join(f.root, 'assets/chat/unreviewed.js'), 'extra asset');
-    await assert.rejects(collectRelease(f.root, source, 'messaging-beta'));
-    await rm(join(f.root, 'assets/chat/unreviewed.js'));
-    await writeFile(join(f.root, 'build/worker/service.mjs'), 'replaced service');
-    f.archive();
-    await assert.rejects(
-      collectRelease(f.root, source, 'messaging-beta'),
-      /differ from qualified bytes/,
-    );
-  } finally {
-    await rm(f.root, { recursive: true, force: true });
-  }
-});
-
-test('prepared beta candidates require explicit verification and cannot enter ordinary promotion', async () => {
-  const f = await betaFixture();
-  try {
-    const inventory = await collectRelease(f.root, source, 'messaging-beta');
-    await assert.rejects(prepareReleaseUpload(f.root, inventory, source, false, fakeBundle));
-    const { destination, result } = await prepareReleaseUpload(
-      f.root,
-      inventory,
-      source,
-      false,
-      fakeBundle,
-      'messaging-beta',
-    );
-    assert.equal(result.profile, 'messaging-beta');
-    assert.equal(result.promotion_ready, false);
-    await verifyPreparedUpload(f.root, destination, result, source, false, 'messaging-beta');
-    // A new attestation checkout has no generated Chat assets. Rehydrate only
-    // the frozen copies, then verify the complete source-bound inventories again.
-    await rm(join(f.root, 'assets/chat'), { recursive: true });
-    await assert.rejects(
-      verifyPreparedUpload(f.root, destination, result, source, false, 'messaging-beta'),
-    );
-    await mkdir(join(f.root, 'assets/chat'));
-    for (const name of ['client.js', 'crypto.wasm']) {
-      await copyFile(join(destination, 'op/assets/chat', name), join(f.root, 'assets/chat', name));
-    }
-    await verifyPreparedUpload(f.root, destination, result, source, false, 'messaging-beta');
-    await assert.rejects(
-      verifyPreparedUpload(f.root, destination, result, source),
-      /Unexpected upload release profile/,
-    );
-    const changed = structuredClone(result);
-    changed.promotion_ready = true;
-    await assert.rejects(
-      verifyPreparedUpload(f.root, destination, changed, source, false, 'messaging-beta'),
-    );
-    await writeFile(join(destination, 'op/assets/chat/crypto.wasm'), 'replaced after preparation');
-    await assert.rejects(
-      verifyPreparedUpload(f.root, destination, result, source, false, 'messaging-beta'),
-      /Prepared static assets differ/,
-    );
-  } finally {
-    await rm(f.root, { recursive: true, force: true });
-  }
-});
-
-test('beta release evidence binds all Chat SQL bytes, the separate ledger and migration target', async () => {
-  const f = await betaFixture();
-  try {
-    const inventory = await collectRelease(f.root, source, 'messaging-beta');
-    assert.equal(inventory.messaging_schema?.ledger, 'messaging_schema_migrations');
-    assert.deepEqual(
-      inventory.messaging_schema?.migrations.map(({ name, digest }) => ({
-        name,
-        sha256: digest.sha256,
-      })),
-      MESSAGING_MIGRATIONS,
-    );
-    assert.equal(inventory.messaging_schema?.config.name, MESSAGING_MIGRATION_CONFIG);
-    const missing = structuredClone(inventory);
-    delete missing.messaging_schema;
-    await assert.rejects(verifyRelease(f.root, missing, source, false, 'messaging-beta'));
-    const relabeled = structuredClone(inventory);
-    relabeled.messaging_schema!.ledger = 'd1_migrations';
-    await assert.rejects(verifyRelease(f.root, relabeled, source, false, 'messaging-beta'));
-    for (const { name } of MESSAGING_MIGRATIONS) {
-      const path = join(f.root, MESSAGING_MIGRATION_DIRECTORY, name);
-      const original = await readFile(path);
-      await writeFile(path, Buffer.concat([original, Buffer.from('\n')]));
-      await assert.rejects(
-        collectRelease(f.root, source, 'messaging-beta'),
-        /Chat migration bytes differ/,
-      );
-      await writeFile(path, original);
-    }
-    const configPath = join(f.root, MESSAGING_MIGRATION_CONFIG);
-    const config = JSON.parse(await readFile(configPath, 'utf8'));
-    config.d1_databases[0].database_id = '00000000-0000-4000-8000-000000000000';
-    await writeFile(configPath, JSON.stringify(config));
-    await assert.rejects(collectRelease(f.root, source, 'messaging-beta'), /Chat migration target/);
-  } finally {
-    await rm(f.root, { recursive: true, force: true });
   }
 });
 test('release inventory binds both Workers, source and migration bytes; dirty releases require explicit local mode', async () => {
@@ -469,7 +220,7 @@ test('bundling cannot substitute another Wasm in either Worker upload', async ()
         const form = await new Response(bytes, {
           headers: { 'Content-Type': `multipart/form-data; boundary=${boundary}` },
         }).formData();
-        const changed = profileWasm('messaging-beta');
+        const changed = profileWasm('default', 'tampered');
         form.set(
           'module.wasm',
           new Blob([new Uint8Array(changed)], { type: 'application/wasm' }),

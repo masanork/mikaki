@@ -16,16 +16,6 @@ mod dbsc;
 mod dpop;
 #[cfg(all(target_arch = "wasm32", feature = "installation-qualification"))]
 pub mod installation_qualification;
-#[cfg(all(
-    target_arch = "wasm32",
-    any(feature = "messaging-qualification", feature = "messaging-beta")
-))]
-pub mod messaging;
-#[cfg(all(
-    target_arch = "wasm32",
-    any(feature = "messaging-qualification", feature = "messaging-beta")
-))]
-mod messaging_crypto;
 
 #[cfg(target_arch = "wasm32")]
 mod enrollment_mail;
@@ -81,8 +71,6 @@ mod vault_authzen;
 
 #[cfg(target_arch = "wasm32")]
 mod agent_access;
-#[cfg(target_arch = "wasm32")]
-mod messaging_beta;
 #[cfg(target_arch = "wasm32")]
 mod owner_passkeys;
 #[cfg(target_arch = "wasm32")]
@@ -2288,9 +2276,6 @@ pub async fn main(
     {
         return env.service("FONT_ASSETS")?.fetch_request(req).await;
     }
-    if url.path().starts_with("/messaging/") {
-        return messaging_beta::fetch(req, &env).await;
-    }
     if !auth_resources::admit(&req, &env).await? {
         return auth_resources::limited();
     }
@@ -2338,13 +2323,7 @@ pub async fn main(
                     "version_id": version.id(),
                     "source_commit": if commit.is_empty() { None } else { Some(commit) },
                     "source_clean": env!("MIKAKI_SOURCE_CLEAN") == "true",
-                    "build_profile": if cfg!(feature = "messaging-qualification") {
-                        "messaging-qualification"
-                    } else if cfg!(feature = "messaging-beta") {
-                        "messaging-beta"
-                    } else {
-                        "default"
-                    },
+                    "build_profile": "default",
                 }))
         })
         .get_async("/.well-known/openid-configuration", discovery_route)
@@ -2438,7 +2417,6 @@ pub async fn main(
         .post_async("/identity/attester/challenge", identity::attester_challenge)
         .post_async("/identity/attester/attestation", identity::attester_redeem)
         .get_async("/vault", vault_ui::page)
-        .get_async("/vault/messaging-config", messaging_beta::config)
         .get_async("/vault/session", vault_ui::session)
         .get_async(
             "/vault/record-recipient-keys/userinfo",
@@ -2606,9 +2584,6 @@ pub async fn scheduled(
     }
     if auth_resources::collect(&env).await.is_err() {
         worker::console_error!("{{\"event\":\"auth_gc_failure\"}}");
-    }
-    if messaging_beta::collect(&env).await.is_err() {
-        worker::console_error!("{{\"event\":\"messaging_gc_failure\"}}");
     }
     if identity::purge(&env).await.is_err() {
         worker::console_error!("{{\"event\":\"identity_gc_failure\"}}");

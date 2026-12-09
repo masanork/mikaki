@@ -1,22 +1,21 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildCbom } from './build_cbom.ts';
+import type { ReleaseProfile } from './release-profile.ts';
 
-test('Chat crypto inventory is source-checked and isolated to the beta profile', async () => {
+test('CBOM crypto inventory is source-checked for worker and userinfo-claim-worker', async () => {
   const normal = await buildCbom();
   assert.ok(normal.components.some((item) => item.name === 'ES256 native OIDC signer'));
   assert.ok(normal.components.some((item) => item.name === 'ES256 native OIDC verifier'));
-  const beta = await buildCbom('worker', 'messaging-beta');
-  assert.ok(beta.components.some((item) => item.name === 'AES-128-GCM Chat messages'));
-  assert.ok(
-    beta.components.some((item) => item.name === 'Chat issuer signing private key binding'),
-  );
   assert.ok(normal.components.every((item) => !item.name.includes('Chat')));
-  assert.deepEqual(beta.metadata.properties, [
-    { name: 'mikaki:release-profile', value: 'messaging-beta' },
+  assert.deepEqual(normal.metadata.properties, [
+    { name: 'mikaki:release-profile', value: 'default' },
   ]);
-  assert.notEqual(normal.serialNumber, beta.serialNumber);
   const claim = await buildCbom('userinfo-claim-worker');
   assert.ok(claim.components.every((item) => !item.name.includes('Chat')));
-  await assert.rejects(buildCbom('userinfo-claim-worker', 'messaging-beta'), /default profile/);
+  assert.notEqual(normal.serialNumber, claim.serialNumber);
+  await assert.rejects(
+    buildCbom('worker', 'messaging-beta' as unknown as ReleaseProfile),
+    /Unknown release profile/,
+  );
 });

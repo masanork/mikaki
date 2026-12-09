@@ -10,19 +10,8 @@ import {
   releaseProfile,
   assertCompiledProfile,
   releaseArguments,
-  MESSAGING_PACKAGE_FILES,
-  MESSAGING_PACKAGE_ENTRYPOINTS,
   type ReleaseProfile,
-  type MessagingQualification,
 } from './release-profile.ts';
-import { checkWorkerBundle, workerBundleBytes } from './worker-bundle-size.ts';
-import {
-  assertMessagingMigrationConfig,
-  assertMessagingMigrationFiles,
-  MESSAGING_MIGRATION_CONFIG,
-  MESSAGING_MIGRATION_DIRECTORY,
-  MESSAGING_LEDGER,
-} from './production-messaging-schema.ts';
 
 const members = ['index.js', 'index_bg.wasm', 'package.json', 'worker/shim.mjs'];
 const archives = [
@@ -40,12 +29,6 @@ export type ReleaseInventory = {
   archives: { name: string; digest: Digest; members: { name: string; digest: Digest }[] }[];
   migrations: { name: string; digest: Digest }[];
   assets?: { name: string; digest: Digest }[];
-  messaging?: MessagingQualification;
-  messaging_schema?: {
-    ledger: string;
-    config: { name: string; digest: Digest };
-    migrations: { name: string; digest: Digest }[];
-  };
 };
 function digest(bytes: Uint8Array): Digest {
   assert.ok(bytes.length <= limit, 'Release input exceeds size limit');
@@ -149,17 +132,9 @@ export async function collectRelease(
     (await regularFile(join(root, 'crates/worker/wrangler.production.jsonc'))).toString('utf8'),
   ) as { assets?: { directory: string } };
   const assets = config.assets
-    ? (await collectFontAssets(root)).filter(
-        (file) => profile === 'messaging-beta' || !file.name.startsWith('chat/'),
-      )
+    ? (await collectFontAssets(root)).filter((file) => !file.name.startsWith('chat/'))
     : undefined;
   if (config.assets) assert.equal(config.assets.directory, '../../assets');
-  const messaging =
-    profile === 'messaging-beta'
-      ? await messagingQualification(root, source, releases, assets ?? [])
-      : undefined;
-  const messagingSchema =
-    profile === 'messaging-beta' ? await collectMessagingSchema(root) : undefined;
   return {
     schema_version: 2,
     profile,
@@ -167,76 +142,7 @@ export async function collectRelease(
     archives: releases,
     migrations,
     ...(assets ? { assets } : {}),
-    ...(messaging ? { messaging } : {}),
-    ...(messagingSchema ? { messaging_schema: messagingSchema } : {}),
   };
-}
-
-async function collectMessagingSchema(root: string) {
-  const directory = join(root, MESSAGING_MIGRATION_DIRECTORY);
-  const names = (await readdir(directory)).sort((a, b) => a.localeCompare(b));
-  const files = await Promise.all(
-    names.map(async (name) => ({ name, bytes: await regularFile(join(directory, name)) })),
-  );
-  assertMessagingMigrationFiles(
-    files.map(({ name, bytes }) => ({ name, sql: bytes.toString('utf8') })),
-  );
-  const config = await regularFile(join(root, MESSAGING_MIGRATION_CONFIG));
-  assertMessagingMigrationConfig(
-    JSON.parse(config.toString('utf8')),
-    JSON.parse(
-      (await regularFile(join(root, 'crates/worker/wrangler.production.jsonc'))).toString('utf8'),
-    ),
-  );
-  return {
-    ledger: MESSAGING_LEDGER,
-    config: { name: MESSAGING_MIGRATION_CONFIG, digest: digest(config) },
-    migrations: files.map(({ name, bytes }) => ({ name, digest: digest(bytes) })),
-  };
-}
-
-async function messagingQualification(
-  root: string,
-  source: ReleaseSource,
-  releases: ReleaseInventory['archives'],
-  assets: NonNullable<ReleaseInventory['assets']>,
-): Promise<MessagingQualification> {
-  const q = JSON.parse(
-    (
-      await regularFile(join(root, 'artifacts/messaging-package/summary.json'), 1024 * 1024)
-    ).toString('utf8'),
-  ) as MessagingQualification;
-  assert.equal(q.schema, 'mikaki-messaging-package-qualification-v2');
-  assert.deepEqual(q.source, source, 'Chat qualification source differs');
-  assert.equal(q.profile, 'messaging-beta');
-  assert.deepEqual(q.runtime, {
-    build_profile: 'messaging-beta',
-    source_commit: source.commit,
-    source_clean: source.clean,
-  });
-  assert.deepEqual(q.entrypoints, MESSAGING_PACKAGE_ENTRYPOINTS);
-  assert.deepEqual(
-    assets
-      .filter((file) => file.name.startsWith('chat/'))
-      .map((file) => file.name)
-      .sort((a, b) => a.localeCompare(b)),
-    ['chat/client.js', 'chat/crypto.wasm'],
-  );
-  const op = releases.find((file) => file.name === 'mikaki-worker.tar.gz')!;
-  const expected = MESSAGING_PACKAGE_FILES.map((path) => {
-    const value = path.startsWith('assets/')
-      ? assets.find((file) => file.name === path.slice(7))
-      : op.members.find(
-          (file) => file.name === path.slice('crates/worker/build-messaging-beta/'.length),
-        );
-    assert.ok(value, `Missing qualified Chat file: ${path}`);
-    return { path, ...value.digest };
-  });
-  assert.deepEqual(q.files, expected, 'Chat archive/assets differ from qualified bytes');
-  assert.equal(q.upload.raw, workerBundleBytes(q.upload.modules, q.upload.entry));
-  for (const file of q.upload.modules) assert.match(file.sha256, /^[a-f0-9]{64}$/);
-  assert.deepEqual(checkWorkerBundle('messaging-beta', q.upload.raw), []);
-  return q;
 }
 
 /** Inventory every static font and its accompanying license before promotion. */

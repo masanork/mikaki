@@ -16,9 +16,9 @@ The [foreground peer-review UI](mls-peer-review.md) now verifies public contact
 codes, requires independently typed fingerprints, retains changes/revocations
 and keeps old MLS groups blocked after replacement-pin approval.
 
-The implementation is [trust.rs](../design/probes/mls/src/trust.rs) and
-[BoundMlsClient](../design/probes/mls/src/bound.rs), alongside the
-[S1 lifecycle qualification](../design/probes/mls/README.md). It implements the
+The implementation is `design/probes/mls/src/trust.rs` (retired per ADR 0018) and
+BoundMlsClient (`design/probes/mls/src/bound.rs`, retired per ADR 0018), alongside the
+S1 lifecycle qualification (`design/probes/mls/README.md`, retired per ADR 0018). It implements the
 client authentication boundary described by [MLS Architecture section
 4](https://www.rfc-editor.org/rfc/rfc9750.html#section-4), using a bounded
 application-specific JWS profile rather than modifying MLS cryptography.
@@ -141,11 +141,11 @@ The raw `MlsProbeClient` remains available only for S1 tests and constructing
 adversarial traffic. It bypasses the application identity policy and must never
 be exposed as the product messaging interface.
 
-[Native cases](../design/probes/mls/tests/bindings.rs) verify proof context,
+Native cases (`design/probes/mls/tests/bindings.rs`, retired per ADR 0018) verify proof context,
 signature/header/claim validation, impostor KeyPackages, substituted Welcome,
 authenticated Add/Update attacks, signed key changes, exact review, explicit
 re-invitation, expiry, clock rollback, revocation and issuer-anchor isolation.
-[Browser cases](../design/probes/mls/bindings.browser.test.ts) use separate Wasm
+Browser cases (`design/probes/mls/bindings.browser.test.ts`, retired per ADR 0018) use separate Wasm
 devices and independent Node Ed25519 issuance/verification in Chromium, Firefox
 and WebKit. They exercise real JWS wire interoperability, key substitution,
 revocation and key-change decisions across page reloads. Issuer private keys

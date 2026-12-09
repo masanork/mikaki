@@ -12,8 +12,6 @@ crate-type = ["cdylib", "rlib"]
 default = ["worker-entry"]
 worker-entry = []
 work-qualification = []
-messaging-qualification = []
-messaging-beta = []
 installation-qualification = []
 
 [dependencies]
@@ -53,17 +51,11 @@ crate-type = ["cdylib"]
 required-features = ["work-qualification"]
 
 [[example]]
-name = "messaging-qualification"
-path = "examples/messaging_qualification.rs"
-crate-type = ["cdylib"]
-required-features = ["messaging-qualification"]
-
-[[example]]
 name = "installation-qualification"
 path = "examples/installation_qualification.rs"
 crate-type = ["cdylib"]
 required-features = ["installation-qualification"]
 
-# Keep both the ordinary and Chat-enabled service inside the existing Wasm budget.
+# Keep the service inside the existing Wasm budget.
 [package.metadata.wasm-pack.profile.release]
 wasm-opt = ["-Oz"]

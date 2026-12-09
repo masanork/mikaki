@@ -12,10 +12,10 @@ The [Vault custody/enrollment manager](mls-device-custody.md) now supplies the
 state key through the actual Owner Vault lease and qualifies resumable enrollment
 without carrying checkpoints or state keys through the test harness.
 
-The implementation is [device-store.ts](../design/probes/mls/device-store.ts),
-using [BoundMlsClient](../design/probes/mls/src/bound.rs) and its
+The implementation is `design/probes/mls/device-store.ts` (retired per ADR 0018),
+using BoundMlsClient (`design/probes/mls/src/bound.rs`, retired per ADR 0018) and its
 [device trust policy](mls-device-trust.md). The
-[browser qualification](../design/probes/mls/persistence.browser.test.ts) serves
+browser qualification (`design/probes/mls/persistence.browser.test.ts`, retired per ADR 0018) serves
 fixed assets only. Its issuers, custody keys and independent witness are synthetic
 fixtures in harness memory, with separate browser contexts for peer devices.
 

@@ -13,13 +13,13 @@ silently replace a key.
 
 ## Screen and public interface
 
-[`MlsChatView`](../crates/worker/ui/messaging/chat-view.ts) owns one opened `VaultMlsDevice`
+`MlsChatView` (`crates/worker/ui/messaging/chat-view.ts`, retired per ADR 0018) owns one opened `VaultMlsDevice`
 handle and an initially empty root element. The host may supply a public invitation
 offer to review; supplying it does not approve it. `open()` reads the witnessed
 state and, for an already active conversation, performs one bounded foreground
 catch-up before enabling sends. Later progress uses the explicit **同期** button;
 there is no background polling, notification or delivery/read acknowledgment UI.
-The [stylesheet](../design/probes/mls/chat.css) supports narrow screens, full
+The stylesheet (`design/probes/mls/chat.css`, retired per ADR 0018) supports narrow screens, full
 fingerprint wrapping, keyboard focus and reduced dependence on color.
 
 An invitation code is a bounded, prefixed base64url encoding of the exact public
@@ -120,7 +120,7 @@ DOM removal and cleared references do not promise physical memory erasure.
 
 ## Local qualification and remaining gates
 
-[`chat.browser.test.ts`](../design/probes/mls/chat.browser.test.ts) uses the same
+`design/probes/mls/chat.browser.test.ts` (retired per ADR 0018) uses the same
 real OpenMLS/Wasm, Owner controller, encrypted IndexedDB journal, HTTP witness and
 Rust/workerd/D1 handlers as the adapter qualification. Four journeys run in each
 of Chromium, Firefox and WebKit:
@@ -140,7 +140,7 @@ The tests also run axe on the active screen and check mobile horizontal overflow
 Chromium captures local wide/narrow screenshots for visual inspection. These do
 not establish assistive-technology, physical-device or intended-phone usability.
 The shared browser fixture is in
-[`vault-browser-support.ts`](../design/probes/mls/vault-browser-support.ts).
+`design/probes/mls/vault-browser-support.ts` (retired per ADR 0018).
 
 Before the peer-review slice, recorded locally on 2026-10-19: the complete ten-file Node regression passed
 130 tests with zero failures. The final chat-only three-browser run, including

@@ -121,13 +121,13 @@ automatic competing-proposal coordination remains future work.
 
 ## Local qualification
 
-[Five workerd scenarios](../design/probes/mls/invitation.server.test.ts) cover
+Five workerd scenarios (`design/probes/mls/invitation.server.test.ts`, retired per ADR 0018) cover
 fixed-role bilateral approval, wrong-owner/scope rejection, predecessor ordering,
 normal-mail gating, immutable/competing packets, expiry, cross-namespace IDs,
 transaction rollback at activation, lost successful publish/consume D1 replies,
 all SSO predicates at insertion, and revocation/authority loss during snapshots.
 
-[Two new journeys in each browser](../design/probes/mls/vault-device.browser.test.ts)
+Two new journeys in each browser (`design/probes/mls/vault-device.browser.test.ts`, retired per ADR 0018)
 use real independent Wasm engines and Owner Vault/controller APIs. They lose the
 KeyPackage send reply, KeyPackage consumption reply, Commit reply, Welcome reply
 and final activation reply in sequence, destroy pages and resume, then decrypt

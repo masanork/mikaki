@@ -7,15 +7,15 @@ and WebKit qualify the adapter locally. Sessions and issuer/custody keys are
 synthetic fixtures. These tests do not exercise a real Passkey ceremony, production
 D1, native cookie/session transport or physical-device custody.
 
-The implementation is [messaging.rs](../crates/worker/src/messaging.rs) and
-[messaging_crypto.rs](../crates/worker/src/messaging_crypto.rs). It compiles only
+The implementation is `crates/worker/src/messaging.rs` (retired per ADR 0018) and
+`crates/worker/src/messaging_crypto.rs` (retired per ADR 0018). It compiles only
 with `messaging-qualification` or the opt-in `messaging-beta` feature. The
 [limited product host](mls-beta.md) mounts the shared adapter only when its runtime
 flag is also enabled. Default production builds keep these routes disabled.
 The [schema](../crates/worker/messaging-migrations/0001_messaging.sql) is outside the production
-migration ledger. The local [entrypoint](../crates/worker/examples/messaging_qualification.rs)
+migration ledger. The local entrypoint (`crates/worker/examples/messaging_qualification.rs`, retired per ADR 0018)
 uses the same HTTP authorization/SQL code without a synthetic principal bypass.
-[The fault wrapper](../design/probes/mls/server/worker-fixture.mjs) is local-only.
+The fault wrapper (`design/probes/mls/server/worker-fixture.mjs`, retired per ADR 0018) is local-only.
 No deployment or production migration is performed by this work.
 The [Vault custody manager](mls-device-custody.md) now connects enrollment and
 the witness to the actual Owner Vault lease, retaining encrypted preparation
@@ -126,7 +126,7 @@ serve subsequent rechecks from a replica. See [D1 session consistency](https://d
 The local runtime has no real replica lag; remote routing, latency and failover
 still need operational qualification.
 
-[AuthenticatedHeadWitness](../design/probes/mls/http-witness.ts) implements the
+AuthenticatedHeadWitness (`design/probes/mls/http-witness.ts`, retired per ADR 0018) implements the
 journal's HTTP interface with same-origin credentials, HTTPS/origin pinning,
 redirect rejection, abort support, no-store and bounded strict head responses.
 401/403, missing/revoked scopes and service failures stop journal access. A 404
@@ -143,12 +143,12 @@ not transferred to a replacement key by this service.
 
 ## Evidence, limits and activation work
 
-[Server tests](../design/probes/mls/server.test.ts) cover independent Node
+Server tests (`design/probes/mls/server.test.ts`, retired per ADR 0018) cover independent Node
 signature verification, namespace isolation, malformed profiles, exact retries,
 CAS conflicts, replacement/revocation/tombstones, transaction rollback, lost
 successful D1 responses, database
 expiry, credential/account/epoch/session loss before writes and after signing,
-and simultaneous last-device admission. The [integrated browser tests](../design/probes/mls/server.browser.test.ts)
+and simultaneous last-device admission. The integrated browser tests (`design/probes/mls/server.browser.test.ts`, retired per ADR 0018)
 use actual Wasm device proofs, pinned issuer bindings, encrypted IndexedDB state,
 HTTP witness CAS, lost CAS responses, reload, real MLS wire exchange/deduplication
 and revocation. A local bridge serves the test HTTPS origin and relays its
