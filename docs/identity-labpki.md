@@ -170,6 +170,25 @@ continues to exercise rejection of a revoked certificate during its validity
 window. Validate the new public bundle and regenerate the derived settings
 before submitting the source changes for CI.
 
+### Public snapshot renewal — 2026-12-09
+
+The existing `mikaki-20261015` HAIP authorities and complete revocation registry
+were used to renew the SD-JWT and mdoc CRLs. Their selected roots match the
+previously pinned DER certificates. The new CRLs are valid from
+`2026-12-09T11:32:30Z` until `2026-12-16T11:32:30Z`; CRL numbers increased
+(`1796815950115081000` for SD-JWT and `1796815950133256000` for mdoc), and all
+previous serial/date/reason records were retained (SD-JWT retains both revoked
+serials `6976586E300C136F435E20E0E1102D0C` and `22777DB85B4FEE5A32D40FC89E05A24C`;
+mdoc has no revoked entries).
+
+Only the five CRL arrays were replaced in the public bundle. All certificates,
+keys, anchors and seven-day freshness limits remain unchanged. The source
+credential-certificate variable and derived HAIP policy digest were synchronized.
+The actual Rust checker passes Wallet/Issuer binding and all negative checks at
+the current time. This updates source snapshots, not an installed Wallet or an
+active service; single-card operator trust remains governed separately in
+[identity-test-deployment.md](identity-test-deployment.md).
+
 ## Next activation work
 
 1. Select the public CA/CRL distribution URL and protect offline CA custody.
