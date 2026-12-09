@@ -244,6 +244,8 @@ test('bootstrap passkey enrollment opens Wallet and Chat, preserves PRF custody 
     assert.equal(await page.locator('#name,#owner-note-save,#archive-file').count(), 0);
     await page.getByRole('button', { name: 'Passkeyで開く', exact: true }).click();
     await expect(page.locator('#owner-passkeys')).toBeVisible();
+    await expect(page.locator('#name')).toBeVisible();
+    assert.equal(await page.locator('#owner-note-save,#archive-file').count(), 0);
     const ownerKey = await DB.prepare('SELECT * FROM vault_owner_key_head').all();
     assert.equal(ownerKey.results.length, 1);
     await page.reload();
@@ -259,9 +261,10 @@ test('bootstrap passkey enrollment opens Wallet and Chat, preserves PRF custody 
     await page.goto(`${issuer}/signin?lang=ja`);
     await page.waitForURL(`${issuer}/vault?lang=ja`);
     await expect(page.getByRole('heading', { name: 'アカウント設定', exact: true })).toBeVisible();
-    assert.equal(await page.locator('.mvp-tabs').count(), 0);
-    assert.equal(await page.locator('#name,#owner-note-save,#archive-file').count(), 0);
     await expect(page.locator('#owner-passkeys')).toBeVisible();
+    await expect(page.locator('#name')).toBeVisible();
+    assert.equal(await page.locator('.mvp-tabs').count(), 0);
+    assert.equal(await page.locator('#owner-note-save,#archive-file').count(), 0);
     assert.equal(
       assertions,
       beforeSignIn + 1,
