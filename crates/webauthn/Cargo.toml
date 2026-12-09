@@ -17,7 +17,7 @@ rsa = { version = "=0.10.0", default-features = false, features = ["encoding", "
 ed25519-dalek = { version = "=3.0.0", default-features = false, features = ["alloc"] }
 sha1 = "=0.11.0"
 der = { version = "=0.8.3", features = ["derive", "alloc"] }
-x509-cert = { version = "=0.3.0", default-features = false }
+x509-cert = { version = "=0.3.1", default-features = false }
 p384 = { version = "=0.14.0", default-features = false, features = ["ecdsa", "alloc"] }
 p521 = { version = "=0.14.0", default-features = false, features = ["ecdsa", "alloc"] }
 k256 = { version = "=0.14.0", default-features = false, features = ["ecdsa", "alloc"] }
