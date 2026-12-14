@@ -17,7 +17,7 @@ wasm-bindgen = "=0.2.130"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 # The RustCrypto provider uses getrandom on Wasm.
-getrandom = { version = "=0.4.3", features = ["wasm_js"] }
+getrandom = { version = "=0.4.4", features = ["wasm_js"] }
 
 [lints.rust]
 unsafe_code = "forbid"
